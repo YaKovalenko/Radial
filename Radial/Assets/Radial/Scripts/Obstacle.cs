@@ -3,15 +3,16 @@ using UnityEngine;
 namespace Radial
 {
     /// <summary>
-    /// Base for a single obstacle: a group of prebuilt <see cref="Fragment"/>s plus optional behaviour.
-    /// Fragments reset themselves; subclasses reset their own motion/state.
+    /// A single obstacle: a group of prepared <see cref="Fragment"/>s plus optional behaviour.
+    /// Moves only while <see cref="Running"/> (set by the game loop), so every attempt starts from the same phase.
     /// </summary>
-    public class Obstacle : MonoBehaviour, IResettable
+    public class Obstacle : MonoBehaviour
     {
-        public Fragment[] Fragments { get; private set; }
+        public bool Running { get; private set; }
 
-        protected virtual void Awake() => Fragments = GetComponentsInChildren<Fragment>(true);
+        public void SetRunning(bool running) => Running = running;
 
-        public virtual void ResetState() { }
+        /// <summary>Restore the obstacle's own state. Fragments are reset by the level.</summary>
+        public virtual void ResetState() => Running = false;
     }
 }

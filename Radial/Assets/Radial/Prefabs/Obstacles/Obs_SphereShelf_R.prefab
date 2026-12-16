@@ -58,7 +58,7 @@ MonoBehaviour:
   - {fileID: 4474397594957149381}
   - {fileID: 576774001474626131}
   rollImpulse: 3
-  despawnBelowCamera: 14
+  despawnDrop: 30
 --- !u!1001 &441728676619829878
 PrefabInstance:
   m_ObjectHideFlags: 0

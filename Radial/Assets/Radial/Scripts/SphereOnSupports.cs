@@ -11,7 +11,10 @@ namespace Radial
         [SerializeField] Fragment sphere;
         [SerializeField] Fragment[] supports;
         [SerializeField] float rollImpulse = 3f;
-        [SerializeField] float despawnBelowCamera = 14f;
+        [Tooltip("A released sphere that fell this far below its start can no longer reach the balloon.")]
+        [SerializeField] float despawnDrop = 30f;
+
+        float _startY;
 
         public bool Released { get; private set; }
         public Fragment Sphere => sphere;
@@ -22,13 +25,20 @@ namespace Radial
             supports = supportFragments;
         }
 
+        void Awake() => _startY = sphere ? sphere.transform.position.y : 0f;
+
         void FixedUpdate()
         {
-            if (Released || !sphere || sphere.IsCaptured) { CheckDespawn(); return; }
-            foreach (var s in supports)
+            if (!Running || !sphere) return;
+            if (Released)
             {
-                if (s && s.IsCaptured) { Release(); break; }
+                if (!sphere.IsCaptured && sphere.gameObject.activeSelf && sphere.transform.position.y < _startY - despawnDrop)
+                    sphere.gameObject.SetActive(false);
+                return;
             }
+            if (sphere.IsCaptured) return;
+            for (int i = 0; i < supports.Length; i++)
+                if (supports[i] && supports[i].IsCaptured) { Release(); break; }
         }
 
         void Release()
@@ -41,15 +51,11 @@ namespace Radial
             rb.AddForce(new Vector3(dir * rollImpulse, 0f, 0f), ForceMode.VelocityChange);
         }
 
-        void CheckDespawn()
+        public override void ResetState()
         {
-            // a sphere that fell far below the screen can no longer reach the balloon
-            if (!Released || !sphere || sphere.IsCaptured || !sphere.gameObject.activeSelf) return;
-            var cam = Camera.main;
-            if (cam && sphere.transform.position.y < cam.transform.position.y - despawnBelowCamera)
-                sphere.gameObject.SetActive(false);
+            base.ResetState();
+            Released = false;
+            _startY = sphere ? sphere.transform.position.y : _startY;
         }
-
-        public override void ResetState() => Released = false;
     }
 }

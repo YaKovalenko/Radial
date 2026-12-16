@@ -1,0 +1,34 @@
+using UnityEngine;
+
+namespace Radial
+{
+    /// <summary>Shared feel parameters of the gameplay scene. Edit the asset in the Inspector; values apply on the next frame.</summary>
+    [CreateAssetMenu(menuName = "Radial/Gameplay Tuning", fileName = "GameplayTuning")]
+    public class GameplayTuning : ScriptableObject
+    {
+        [Header("Balloon")]
+        [Min(0.1f)] public float riseSpeed = 2.1f;
+
+        [Header("Drag")]
+        [Tooltip("Hole movement per unit of finger movement (1 = moves exactly with the finger).")]
+        [Range(0.5f, 2f)] public float dragSensitivity = 1f;
+        [Tooltip("Time to catch up with the finger, seconds. 0 = no smoothing.")]
+        [Range(0f, 0.15f)] public float dragSmoothing = 0.025f;
+        public float horizontalLimit = 4.2f;
+        public float verticalMargin = 0.8f;
+
+        [Header("Capture")]
+        [Tooltip("Capture zone radius. The visible rim of the hole is scaled to match it.")]
+        [Range(0.5f, 2f)] public float captureRadius = 1.05f;
+        [Tooltip("Max distance between swept samples, as a fraction of the capture radius.")]
+        [Range(0.05f, 0.5f)] public float sweepStep = 0.2f;
+
+        [Header("Swallow animation")]
+        [Tooltip("How fast a captured fragment is pulled to the centre (1/s, exponential).")]
+        [Min(0f)] public float pullSpeed = 14f;
+        [Tooltip("Swirl around the centre and own spin, degrees per second.")]
+        public float swirlSpeed = 600f;
+        [Tooltip("Total time from capture to disappearing in the centre, seconds.")]
+        [Range(0.05f, 1f)] public float swallowDuration = 0.28f;
+    }
+}

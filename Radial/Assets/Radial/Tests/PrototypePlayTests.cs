@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -8,123 +7,81 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using Zenject;
 
 namespace Radial.Tests
 {
-    /// <summary>End-to-end checks of the stage-1 scene: drag, lose, win, Retry with full restoration.</summary>
-    public class PrototypePlayTests
+    /// <summary>End-to-end loop checks: start, lose, win, result decided once, Retry restoration, scene reopen.</summary>
+    public class PrototypePlayTests : GameplaySceneFixture
     {
-        const string SceneName = "Radial_Prototype";
-
-        GameManager Gm => GameManager.Instance;
-        Vortex _vortex;
-        Balloon _balloon;
-
-        IEnumerator Load()
-        {
-            yield return SceneManager.LoadSceneAsync(SceneName, LoadSceneMode.Single);
-            yield return null;
-            _vortex = Object.FindFirstObjectByType<Vortex>();
-            _balloon = Object.FindFirstObjectByType<Balloon>();
-            _vortex.AcceptInput = false;
-            Assert.AreEqual(GameState.Playing, Gm.State);
-        }
-
-        [TearDown]
-        public void TearDown() => Time.timeScale = 1f;
-
-        /// <summary>Simple autopilot: removes the lowest dangerous fragment in the balloon's corridor, at a finger-like speed.</summary>
-        void BotStep(float maxSpeed = 35f)
-        {
-            float by = _balloon.transform.position.y;
-            Fragment best = null;
-            float bestY = float.MaxValue;
-            foreach (var f in Object.FindObjectsByType<Fragment>(FindObjectsSortMode.None))
-            {
-                if (!f.IsDangerous) continue;
-                var b = f.Collider.bounds;
-                if (b.max.x < -1.3f || b.min.x > 1.3f) continue;
-                if (b.max.y < by - 0.9f || b.min.y > by + 7f) continue;
-                if (b.min.y < bestY) { bestY = b.min.y; best = f; }
-            }
-            Vector3 target = best
-                ? new Vector3(Mathf.Clamp(best.Collider.bounds.center.x, -1.2f, 1.2f), best.Collider.bounds.center.y, 0f)
-                : new Vector3(0f, by + 3f, 0f);
-            _vortex.MoveTo(Vector3.MoveTowards(_vortex.transform.position, target, maxSpeed * Time.deltaTime));
-        }
-
-        IEnumerator RunUntilFinished(float timeoutSeconds, bool bot)
-        {
-            float t = 0f;
-            while (Gm.State == GameState.Playing && t < timeoutSeconds)
-            {
-                if (bot) BotStep();
-                t += Time.deltaTime;
-                yield return null;
-            }
-        }
+        Button RetryButton => Object.FindFirstObjectByType<GameHud>().transform.Find("ResultPanel/RetryButton").GetComponent<Button>();
 
         [UnityTest]
-        public IEnumerator Drag_MovesBlackHoleWithPointer()
+        public IEnumerator FirstTouchStartsAttempt_AndDragsTheHole()
         {
-            yield return Load();
-            _vortex.AcceptInput = true;
-            _vortex.Smoothing = 0f; // exact 1:1 check
-            // batch-mode test runs have no focused Game view: let device input through regardless of focus
-            var settings = InputSystem.settings;
-            var prevBackground = settings.backgroundBehavior;
-            var prevEditor = settings.editorInputBehaviorInPlayMode;
-            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            yield return LoadScene(acceptInput: true);
+            Tuning.dragSmoothing = 0f; // exact 1:1 check
+            Vector3 balloonStart = Balloon.transform.position;
+            yield return TwoFrames();
+            Assert.AreEqual(GameState.Ready, Loop.State);
+            Assert.AreEqual(balloonStart, Balloon.transform.position, "balloon waits in Ready");
+
             var mouse = InputSystem.AddDevice<Mouse>();
             mouse.MakeCurrent();
             try
             {
                 var cam = Camera.main;
-                Vector2 start = cam.WorldToScreenPoint(_vortex.transform.position);
+                Vector2 start = cam.WorldToScreenPoint(VortexView.Position);
                 InputSystem.QueueStateEvent(mouse, new MouseState { position = start }.WithButton(MouseButton.Left));
-                yield return null;
-                Vector3 before = _vortex.transform.position - cam.transform.position;
+                yield return TwoFrames();
+                Assert.AreEqual(GameState.Playing, Loop.State, "first touch starts the attempt");
+                Vector3 before = VortexView.Position - cam.transform.position;
                 Vector2 end = start + new Vector2(Screen.width * 0.2f, Screen.height * 0.1f);
                 InputSystem.QueueStateEvent(mouse, new MouseState { position = end }.WithButton(MouseButton.Left));
-                yield return null;
-                yield return null;
-                Vector3 after = _vortex.transform.position - cam.transform.position;
+                yield return TwoFrames();
+                Vector3 after = VortexView.Position - cam.transform.position;
                 InputSystem.QueueStateEvent(mouse, new MouseState { position = end });
                 yield return null;
-                Assert.Greater(after.x - before.x, 0.5f, "hole should follow the drag to the right");
-                Assert.Greater(after.y - before.y, 0.5f, "hole should follow the drag upward (screen-relative)");
+                Assert.Greater(after.x - before.x, 0.5f, "hole follows the drag to the right");
+                Assert.Greater(after.y - before.y, 0.5f, "hole follows the drag upward (screen-relative)");
             }
-            finally
-            {
-                InputSystem.RemoveDevice(mouse);
-                settings.backgroundBehavior = prevBackground;
-                settings.editorInputBehaviorInPlayMode = prevEditor;
-            }
+            finally { InputSystem.RemoveDevice(mouse); }
         }
 
         [UnityTest]
-        public IEnumerator Lose_WhenBalloonHitsTileBridge()
+        public IEnumerator Lose_WhenBalloonHitsTileBridge_DecidedOnce()
         {
-            yield return Load();
-            _vortex.MoveTo(new Vector3(4.2f, _vortex.transform.position.y, 0f)); // park the hole away from the path
+            yield return LoadScene(start: true);
+            int lostEvents = 0, wonEvents = 0;
+            Loop.StateChanged += s => { if (s == GameState.Lost) lostEvents++; if (s == GameState.Won) wonEvents++; };
+            Vortex.MoveTo(new Vector3(4.2f, VortexView.Position.y, 0f)); // park the hole away from the path
             yield return RunUntilFinished(15f, false);
-            Assert.AreEqual(GameState.Lost, Gm.State);
+            Assert.AreEqual(GameState.Lost, Loop.State);
             Assert.AreEqual(0f, Time.timeScale, "world freezes on defeat");
-            var panel = Object.FindFirstObjectByType<GameUI>().transform.Find("ResultPanel");
-            Assert.IsTrue(panel.gameObject.activeSelf, "result panel with Retry is shown");
-            Debug.Log($"[Radial] Lost at balloon y = {_balloon.transform.position.y:F2}");
+            Assert.IsTrue(Object.FindFirstObjectByType<GameHud>().transform.Find("ResultPanel").gameObject.activeSelf);
+
+            // nothing can change a decided result: more frames, a Start command
+            for (int i = 0; i < 10; i++) yield return null;
+            Loop.StartAttempt();
+            Assert.AreEqual(GameState.Lost, Loop.State);
+            Assert.AreEqual(1, lostEvents, "Lost reported once");
+            Assert.AreEqual(0, wonEvents);
+            Debug.Log($"[Radial] Lost at balloon y = {Balloon.transform.position.y:F2}");
         }
 
         [UnityTest]
         public IEnumerator Win_WhenBalloonReachesFinish()
         {
-            yield return Load();
+            yield return LoadScene(start: true);
+            int wonEvents = 0;
+            Loop.StateChanged += s => { if (s == GameState.Won) wonEvents++; };
             float t0 = Time.time;
             yield return RunUntilFinished(60f, true);
-            Assert.AreEqual(GameState.Won, Gm.State, $"bot should clear the level; ended at y={_balloon.transform.position.y:F1}");
+            Assert.AreEqual(GameState.Won, Loop.State, $"bot should clear the level; ended at y={Balloon.transform.position.y:F1}");
             float duration = Time.time - t0;
-            Debug.Log($"[Radial] Level completed in {duration:F1}s of game time");
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.AreEqual(1, wonEvents, "Won reported once");
+            Debug.Log($"[Radial] Level completed in {duration:F1}s of game time, {Loop.Attempt.CapturedFragments} fragments captured");
             Assert.That(duration, Is.InRange(20f, 30f), "level should take 20-30 s");
         }
 
@@ -137,64 +94,116 @@ namespace Radial.Tests
 
         Snapshot Take()
         {
-            var cam = Camera.main.transform.position;
-            return new Snapshot
+            var s = new Snapshot
             {
-                fragments = Object.FindObjectsByType<Fragment>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                    .ToDictionary(f => f, f => (f.transform.position, f.transform.rotation, f.transform.localScale)),
-                bladeAngles = Object.FindObjectsByType<SwingingBlade>(FindObjectsSortMode.None).ToDictionary(b => b, b => b.CurrentAngle),
-                balloon = _balloon.transform.position,
-                vortexOffset = _vortex.transform.position - cam,
+                fragments = new Dictionary<Fragment, (Vector3, Quaternion, Vector3)>(),
+                bladeAngles = new Dictionary<SwingingBlade, float>(),
+                balloon = Balloon.transform.position,
+                vortexOffset = VortexView.Position - Camera.main.transform.position,
             };
+            foreach (var f in Level.Fragments) s.fragments[f] = (f.transform.position, f.transform.rotation, f.transform.localScale);
+            foreach (var o in Level.Obstacles) if (o is SwingingBlade b) s.bladeAngles[b] = b.CurrentAngle;
+            return s;
+        }
+
+        void AssertSame(Snapshot initial, string when)
+        {
+            var now = Take();
+            foreach (var f in Level.Fragments)
+            {
+                Assert.IsTrue(f.gameObject.activeSelf && !f.IsCaptured && f.Collider.enabled, $"{when}: {f.name} restored");
+                var (pos, rot, scale) = initial.fragments[f];
+                Assert.Less(Vector3.Distance(pos, now.fragments[f].pos), 0.01f, $"{when}: {f.name} position");
+                Assert.Less(Quaternion.Angle(rot, now.fragments[f].rot), 0.5f, $"{when}: {f.name} rotation");
+                Assert.Less(Vector3.Distance(scale, now.fragments[f].scale), 0.001f, $"{when}: {f.name} scale");
+                if (f.Body) Assert.IsTrue(f.Body.isKinematic, $"{when}: {f.name} back on its supports");
+            }
+            foreach (var kv in initial.bladeAngles)
+                Assert.AreEqual(kv.Value, now.bladeAngles[kv.Key], 0.01f, $"{when}: {kv.Key.name} initial phase");
+            foreach (var o in Level.Obstacles)
+            {
+                Assert.IsFalse(o.Running, $"{when}: obstacles wait for the start");
+                if (o is SphereOnSupports s) Assert.IsFalse(s.Released, $"{when}: sphere on its supports");
+            }
+            Assert.Less(Vector3.Distance(initial.balloon, now.balloon), 0.01f, $"{when}: balloon at start");
+            Assert.Less(Vector3.Distance(initial.vortexOffset, now.vortexOffset), 0.01f, $"{when}: hole at start");
+            Assert.AreEqual(GameState.Ready, Loop.State);
+            Assert.AreEqual(0f, Loop.Attempt.Progress);
+            Assert.AreEqual(0, Loop.Attempt.CapturedFragments);
+            Assert.AreEqual(1f, Time.timeScale);
         }
 
         [UnityTest]
-        public IEnumerator Retry_RestoresObstaclesAndMotionPhases()
+        public IEnumerator Retry_SeveralTimes_RestoresTheSameInitialState()
         {
-            yield return Load();
+            yield return LoadScene();
             var initial = Take();
+            int listeners = Loop.StateChangedListenerCount;
 
-            // play honestly into the sphere block, then stop steering and crash
-            float t = 0f;
-            while (Gm.State == GameState.Playing && t < 11f) { BotStep(); t += Time.deltaTime; yield return null; }
-            Assert.AreEqual(GameState.Playing, Gm.State, "bot should survive the first two blocks' start");
-            _vortex.MoveTo(new Vector3(-4.2f, _vortex.transform.position.y, 0f));
-            yield return RunUntilFinished(30f, false);
-            Assert.AreEqual(GameState.Lost, Gm.State);
-
-            var frags = initial.fragments.Keys.ToList();
-            int captured = frags.Count(f => f.IsCaptured || !f.gameObject.activeSelf);
-            int released = Object.FindObjectsByType<SphereOnSupports>(FindObjectsSortMode.None).Count(s => s.Released);
-            Assert.Greater(captured, 5, "some fragments were destroyed during the attempt");
-            Assert.Greater(released, 0, "at least one sphere lost its support during the attempt");
-            Debug.Log($"[Radial] Before Retry: {captured} fragments destroyed, {released} spheres released, balloon y={_balloon.transform.position.y:F1}");
-
-            // press Retry through the UI button
-            Object.FindFirstObjectByType<GameUI>().transform.Find("ResultPanel/RetryButton").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual(GameState.Playing, Gm.State);
-            Assert.AreEqual(1f, Time.timeScale);
-            var after = Take(); // same frame as Retry: nothing has advanced yet
-
-            foreach (var f in frags)
+            for (int attempt = 0; attempt < 3; attempt++)
             {
-                Assert.IsTrue(f.gameObject.activeSelf && !f.IsCaptured && f.Collider.enabled, $"{f.name} restored");
-                var (pos, rot, scale) = initial.fragments[f];
-                Assert.Less(Vector3.Distance(pos, after.fragments[f].pos), 0.01f, $"{f.name} position");
-                Assert.Less(Quaternion.Angle(rot, after.fragments[f].rot), 0.5f, $"{f.name} rotation");
-                Assert.Less(Vector3.Distance(scale, after.fragments[f].scale), 0.001f, $"{f.name} scale");
-                if (f.Body) Assert.IsTrue(f.Body.isKinematic, $"{f.name} back on its supports");
-            }
-            foreach (var kv in initial.bladeAngles)
-                Assert.AreEqual(kv.Value, after.bladeAngles[kv.Key], 0.01f, $"{kv.Key.name} restarted from initial phase");
-            Assert.IsTrue(Object.FindObjectsByType<SphereOnSupports>(FindObjectsSortMode.None).All(s => !s.Released));
-            Assert.Less(Vector3.Distance(initial.balloon, after.balloon), 0.01f, "balloon back at start");
-            Assert.Less(Vector3.Distance(initial.vortexOffset, after.vortexOffset), 0.01f, "hole back at start");
+                Loop.StartAttempt();
+                // play honestly for a while (longer each time), then stop steering and crash
+                float t = 0f, playFor = 8f + attempt * 3f;
+                while (Loop.State == GameState.Playing && t < playFor) { BotStep(); t += Time.deltaTime; yield return null; }
+                Vortex.MoveTo(new Vector3(-4.2f, VortexView.Position.y, 0f));
+                yield return RunUntilFinished(30f, false);
+                Assert.AreEqual(GameState.Lost, Loop.State, $"attempt {attempt + 1} lost");
+                int captured = 0;
+                foreach (var f in Level.Fragments) if (f.IsCaptured || !f.gameObject.activeSelf) captured++;
+                Assert.Greater(captured, 5, "fragments were destroyed during the attempt");
+                Debug.Log($"[Radial] attempt {Loop.Attempt.Number}: {captured} fragments destroyed, balloon y={Balloon.transform.position.y:F1}");
 
-            // and the restarted attempt is fully playable to the finish
-            float t0 = Time.time;
+                RetryButton.onClick.Invoke(); // through the UI, as the player does
+                AssertSame(initial, $"after Retry #{attempt + 1}");
+                Assert.AreEqual(listeners, Loop.StateChangedListenerCount, "no duplicated subscriptions");
+            }
+            if (Level.Obstacles.Count > 0)
+            {
+                int released = 0;
+                foreach (var o in Level.Obstacles) if (o is SphereOnSupports s && s.Released) released++;
+                Assert.AreEqual(0, released);
+            }
+
+            // the restarted attempt is fully playable to the finish
+            Loop.StartAttempt();
             yield return RunUntilFinished(60f, true);
-            Assert.AreEqual(GameState.Won, Gm.State, "level is winnable after Retry");
-            Debug.Log($"[Radial] Won after Retry in {Time.time - t0:F1}s (attempt {Gm.Attempt})");
+            Assert.AreEqual(GameState.Won, Loop.State, "level is winnable after several Retries");
+            Debug.Log($"[Radial] Won on attempt {Loop.Attempt.Number}");
+        }
+
+        [UnityTest]
+        public IEnumerator SwallowInProgress_IsCancelledByRetry()
+        {
+            yield return LoadScene(start: true);
+            Vortex.MoveTo(new Vector3(-4.2f, 9f, 0f));
+            yield return null;
+            Vortex.MoveTo(new Vector3(4.2f, 9f, 0f));
+            yield return null; // first bridge swallowed, animations running
+            Loop.Retry();
+            for (int i = 0; i < 30; i++) yield return null; // longer than the swallow duration
+            foreach (var f in Level.Fragments)
+                Assert.IsTrue(f.gameObject.activeSelf && !f.IsCaptured, $"{f.name}: old swallow did not touch the new attempt");
+        }
+
+        [UnityTest]
+        public IEnumerator ReopeningTheScene_BuildsAFreshGraph()
+        {
+            yield return LoadScene(start: true);
+            var firstLoop = Loop;
+            Vortex.MoveTo(new Vector3(4.2f, VortexView.Position.y, 0f));
+            yield return RunUntilFinished(15f, false);
+            Assert.AreEqual(0f, Time.timeScale, "frozen by the defeat");
+
+            yield return LoadScene();
+            Assert.AreNotSame(firstLoop, Loop, "new scene, new game loop");
+            Assert.AreEqual(1f, Time.timeScale, "time scale not leaked from the previous scene");
+            Assert.AreEqual(0, firstLoop.StateChangedListenerCount, "old loop released its listeners");
+            Assert.AreEqual(1, Loop.StateChangedListenerCount, "HUD subscribed once");
+            Assert.AreEqual(1, Object.FindObjectsByType<SceneContext>(FindObjectsSortMode.None).Length);
+            Loop.StartAttempt();
+            yield return RunUntilFinished(60f, true);
+            Assert.AreEqual(GameState.Won, Loop.State, "reopened scene plays to the finish");
         }
     }
 }

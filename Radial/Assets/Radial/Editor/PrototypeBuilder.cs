@@ -17,18 +17,19 @@ namespace Radial.EditorTools
     public static class PrototypeBuilder
     {
         const string Root = "Assets/Radial";
-        const string Art = "Assets/Radial2D";
+        const string Art = "Assets/Radial/Assets"; // sprite pack
         const string MatDir = Root + "/Materials";
         const string FragDir = Root + "/Prefabs/Fragments";
         const string ObsDir = Root + "/Prefabs/Obstacles";
         const string BlockDir = Root + "/Prefabs/Blocks";
         const string RenderDir = Root + "/Rendering";
+        const string ConfigDir = Root + "/Config";
         public const string ScenePath = Root + "/Scenes/Radial_Prototype.unity";
 
         [MenuItem("Radial/Build Prototype")]
         public static void Build()
         {
-            foreach (var d in new[] { MatDir, FragDir, ObsDir, BlockDir, RenderDir, Root + "/Scenes" })
+            foreach (var d in new[] { MatDir, FragDir, ObsDir, BlockDir, RenderDir, ConfigDir, Root + "/Scenes" })
                 Directory.CreateDirectory(d);
             AssetDatabase.Refresh();
 
@@ -313,7 +314,14 @@ namespace Radial.EditorTools
             bgr.sharedMaterial = sky;
             bgr.shadowCastingMode = ShadowCastingMode.Off;
 
-            new GameObject("GameManager").AddComponent<GameManager>();
+            var tuning = ConfigAsset<GameplayTuning>(ConfigDir + "/GameplayTuning.asset");
+            var layout = ConfigAsset<LevelLayout>(ConfigDir + "/Level_01.asset");
+            if (layout.blocks.Count == 0) // keep an edited layout on rebuild
+            {
+                for (int i = 0; i < blocks.Length; i++)
+                    layout.blocks.Add(new LevelLayout.Entry { block = blocks[i].GetComponent<Block>(), gapBefore = gaps[i] });
+                EditorUtility.SetDirty(layout);
+            }
 
             // balloon
             var balloon = new GameObject("Balloon");
@@ -324,9 +332,9 @@ namespace Radial.EditorTools
             bcol.isTrigger = true;
             bcol.radius = 0.55f;
             bcol.center = new Vector3(0f, 0.15f, 0f);
-            balloon.AddComponent<Balloon>();
+            var balloonComp = balloon.AddComponent<Balloon>();
             Sprite(balloon.transform, "Visual", Spr(Art + "/Gameplay/balloon.png"), spriteMat, 0.42f, new Vector3(0f, -0.1f, -0.6f), 10);
-            follow.Target = balloon.transform;
+            follow.Follow(balloon.transform.position);
 
             // vortex
             var vortexGo = new GameObject("BlackHole");
@@ -339,36 +347,25 @@ namespace Radial.EditorTools
             var spin = Sprite(visual, "Spiral", Spr(Art + "/Gameplay/black_hole.png"), spriteMat, 1f, new Vector3(0, 0, -0.9f), 20);
             var ring = Sprite(visual, "CaptureRing", Spr(Art + "/FX/capture_ring.png"), spriteMat, discR / ringR, new Vector3(0, 0, -0.95f), 21);
             ring.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, 0.9f);
-            var vortex = vortexGo.AddComponent<Vortex>();
+            var vortex = vortexGo.AddComponent<VortexView>();
             var vso = new SerializedObject(vortex);
-            vso.FindProperty("cam").objectReferenceValue = cam;
             vso.FindProperty("spinVisual").objectReferenceValue = spin;
             vso.FindProperty("visualRoot").objectReferenceValue = visual;
             vso.FindProperty("visualRadiusAtScale1").floatValue = discR;
-            visual.localScale = Vector3.one * (vso.FindProperty("captureRadius").floatValue / discR);
+            visual.localScale = Vector3.one * (tuning.captureRadius / discR);
             vso.ApplyModifiedPropertiesWithoutUndo();
 
-            // level
+            // level: blocks are spawned under this root at startup from the layout asset
             var levelGo = new GameObject("Level");
-            var level = levelGo.AddComponent<Level>();
+            var levelRoot = levelGo.AddComponent<LevelRoot>();
             var finish = new GameObject("Finish");
             var fcol = finish.AddComponent<BoxCollider>();
             fcol.isTrigger = true;
             fcol.size = new Vector3(12f, 0.5f, 4f);
             finish.AddComponent<FinishLine>();
             Sprite(finish.transform, "Ribbon", Spr(Art + "/Environment/finish_ribbon.png"), spriteMat, 2.2f, new Vector3(0, 0, -0.3f), 5);
-            var lso = new SerializedObject(level);
-            lso.FindProperty("finish").objectReferenceValue = finish.transform;
-            var list = lso.FindProperty("blocks");
-            list.arraySize = blocks.Length;
-            for (int i = 0; i < blocks.Length; i++)
-            {
-                var e = list.GetArrayElementAtIndex(i);
-                e.FindPropertyRelative("block").objectReferenceValue = blocks[i].GetComponent<Block>();
-                e.FindPropertyRelative("gapBefore").floatValue = gaps[i];
-            }
-            lso.ApplyModifiedPropertiesWithoutUndo();
-            PreviewFinish(level, finish.transform, blocks, gaps);
+            levelRoot.Setup(finish.transform);
+            PreviewFinish(layout, finish.transform);
 
             // decor: clouds along the sides
             var cloud = Spr(Art + "/Environment/cloud.png");
@@ -381,20 +378,36 @@ namespace Radial.EditorTools
                 c.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, 0.55f);
             }
 
-            BuildUI(balloon.transform, level);
-            follow.Snap();
+            BuildUI();
+
+            // composition root of the scene
+            var contextGo = new GameObject("SceneContext");
+            var installer = contextGo.AddComponent<GameplayInstaller>();
+            installer.Setup(tuning, layout, cam, follow, balloonComp, vortex, levelRoot);
+            var context = contextGo.AddComponent<Zenject.SceneContext>();
+            context.Installers = new Zenject.MonoInstaller[] { installer };
+            AssetDatabase.SaveAssets();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             var scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             EditorBuildSettings.scenes = scenes;
         }
 
-        static void PreviewFinish(Level level, Transform finish, GameObject[] blocks, float[] gaps)
+        /// <summary>Edit-time preview of the finish position; the level places it again at startup.</summary>
+        static void PreviewFinish(LevelLayout layout, Transform finish)
         {
-            var so = new SerializedObject(level);
-            float y = so.FindProperty("startOffset").floatValue;
-            for (int i = 0; i < blocks.Length; i++) y += gaps[i] + blocks[i].GetComponent<Block>().Length;
-            finish.position = new Vector3(0f, y + so.FindProperty("finishGap").floatValue, 0f);
+            float y = layout.startOffset;
+            foreach (var e in layout.blocks) if (e.block) y += e.gapBefore + e.block.Length;
+            finish.position = new Vector3(0f, y + layout.finishGap, 0f);
+        }
+
+        static T ConfigAsset<T>(string path) where T : ScriptableObject
+        {
+            var a = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (a) return a;
+            a = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(a, path);
+            return a;
         }
 
         /// <summary>Half of the widest opaque extent of a sprite PNG, in world units at scale 1 (100 px per unit).</summary>
@@ -429,7 +442,7 @@ namespace Radial.EditorTools
             return go.transform;
         }
 
-        static void BuildUI(Transform balloon, Level level)
+        static void BuildUI()
         {
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
@@ -480,8 +493,16 @@ namespace Radial.EditorTools
             label.color = Color.white;
             panel.gameObject.SetActive(false);
 
-            var ui = canvasGo.AddComponent<GameUI>();
-            ui.Setup(panel.gameObject, text, btn, fill, balloon, level);
+            var hint = Rect("StartHint", canvasGo.transform, new Vector2(0f, 0.12f), new Vector2(1f, 0.2f)).gameObject.AddComponent<Text>();
+            hint.font = font;
+            hint.text = "DRAG TO MOVE THE BLACK HOLE";
+            hint.fontSize = 48;
+            hint.alignment = TextAnchor.MiddleCenter;
+            hint.color = new Color(1f, 0.95f, 0.85f, 0.85f);
+            hint.raycastTarget = false;
+
+            var hud = canvasGo.AddComponent<GameHud>();
+            hud.Setup(panel.gameObject, text, btn, fill, hint.gameObject);
         }
 
         static RectTransform Rect(string name, Transform parent, Vector2 min, Vector2 max)

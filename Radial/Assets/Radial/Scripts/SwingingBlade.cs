@@ -5,7 +5,8 @@ namespace Radial
     /// <summary>
     /// A blade hinged at the side wall that swings between lying flat across the corridor and standing up
     /// along the wall, so the free width of the passage changes over time.
-    /// Angle = centre + amplitude * sin(phase + 2π t / period); Retry restarts from the initial phase.
+    /// Angle = centre + amplitude * sin(phase + 2π t / period); t only advances while the obstacle is running,
+    /// and Retry restarts it from the initial phase.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public class SwingingBlade : Obstacle
@@ -31,9 +32,8 @@ namespace Radial
             period = swingPeriod;
         }
 
-        protected override void Awake()
+        void Awake()
         {
-            base.Awake();
             _body = GetComponent<Rigidbody>();
             _body.isKinematic = true;
             _baseRot = transform.localRotation;
@@ -51,6 +51,7 @@ namespace Radial
 
         void FixedUpdate()
         {
+            if (!Running) return;
             _t += Time.fixedDeltaTime;
             Apply(false);
         }
@@ -64,6 +65,7 @@ namespace Radial
 
         public override void ResetState()
         {
+            base.ResetState();
             _t = 0f;
             Apply(true);
         }

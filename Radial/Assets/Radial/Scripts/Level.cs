@@ -1,63 +1,65 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Radial
 {
     /// <summary>
-    /// Level = ordered list of block prefabs with a gap before each one. Edit order and gaps in the Inspector;
-    /// the blocks are stacked upward from <see cref="startOffset"/> and the finish is placed after the last one.
+    /// Runtime level: blocks from the <see cref="LevelLayout"/> stacked upward under the scene's level root,
+    /// with the finish after the last block. Built once per scene; every attempt resets it in place.
     /// </summary>
-    [DefaultExecutionOrder(-100)]
-    public class Level : MonoBehaviour
+    public class Level
     {
-        [Serializable]
-        public class Entry
+        readonly LevelLayout _layout;
+        readonly LevelRoot _root;
+        readonly List<Fragment> _fragments = new List<Fragment>(256);
+        readonly List<Obstacle> _obstacles = new List<Obstacle>(32);
+
+        public Level(LevelLayout layout, LevelRoot root)
         {
-            public Block block;
-            [Tooltip("Empty space before this block, world units.")]
-            public float gapBefore = 6f;
+            _layout = layout;
+            _root = root;
         }
 
-        [SerializeField] float startOffset = 4f;
-        [SerializeField] List<Entry> blocks = new List<Entry>();
-        [SerializeField] float finishGap = 5f;
-        [SerializeField] Transform finish;
-
-        public List<Entry> Blocks => blocks;
+        public bool IsBuilt { get; private set; }
+        public float StartY { get; private set; }
         public float FinishY { get; private set; }
+        public IReadOnlyList<Fragment> Fragments => _fragments;
+        public IReadOnlyList<Obstacle> Obstacles => _obstacles;
 
-        void Awake() => Build();
-
-        void Build()
+        public void Build()
         {
-            float y = transform.position.y + startOffset;
-            foreach (var e in blocks)
+            if (IsBuilt) return;
+            IsBuilt = true;
+            Transform root = _root.transform;
+            StartY = root.position.y;
+            float y = StartY + _layout.startOffset;
+            foreach (var e in _layout.blocks)
             {
                 if (!e.block) continue;
                 y += e.gapBefore;
-                var b = Instantiate(e.block, new Vector3(0f, y, 0f), Quaternion.identity, transform);
+                // blocks need no injection: plain prefab instances
+                var b = Object.Instantiate(e.block, new Vector3(e.offsetX, y, 0f), Quaternion.identity, root);
                 b.name = e.block.name;
                 y += b.Length;
             }
-            FinishY = y + finishGap;
-            if (finish) finish.position = new Vector3(0f, FinishY, 0f);
+            FinishY = y + _layout.finishGap;
+            _root.Finish.position = new Vector3(0f, FinishY, 0f);
+
+            root.GetComponentsInChildren(true, _fragments);
+            root.GetComponentsInChildren(true, _obstacles);
+            for (int i = 0; i < _fragments.Count; i++) _fragments[i].Initialize();
         }
 
-        void OnDrawGizmos()
+        /// <summary>Fragments first, then obstacle behaviour (which reads its fragments' restored poses).</summary>
+        public void ResetState()
         {
-            if (Application.isPlaying) return;
-            float y = transform.position.y + startOffset;
-            foreach (var e in blocks)
-            {
-                if (!e.block) continue;
-                y += e.gapBefore;
-                Gizmos.color = new Color(0.3f, 0.9f, 0.8f, 0.6f);
-                Gizmos.DrawWireCube(new Vector3(0f, y + e.block.Length * 0.5f, 0f), new Vector3(9f, e.block.Length, 0.2f));
-                y += e.block.Length;
-            }
-            Gizmos.color = Color.yellow;
-            Gizmos.DrawLine(new Vector3(-4.5f, y + finishGap, 0f), new Vector3(4.5f, y + finishGap, 0f));
+            for (int i = 0; i < _fragments.Count; i++) _fragments[i].ResetState();
+            for (int i = 0; i < _obstacles.Count; i++) _obstacles[i].ResetState();
+        }
+
+        public void SetRunning(bool running)
+        {
+            for (int i = 0; i < _obstacles.Count; i++) _obstacles[i].SetRunning(running);
         }
     }
 }

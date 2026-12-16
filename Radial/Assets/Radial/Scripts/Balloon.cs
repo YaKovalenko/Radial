@@ -1,20 +1,31 @@
+using System.Collections.Generic;
 using UnityEngine;
+using Zenject;
 
 namespace Radial
 {
-    /// <summary>Rises automatically. Touching any uncaptured fragment ends the attempt; the finish trigger wins.</summary>
+    /// <summary>
+    /// Rises while <see cref="Rising"/>. Only reports what it touched during physics; the game loop decides the result
+    /// after the capture pass of the same frame (see <see cref="GameLoop.LateTick"/>).
+    /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public class Balloon : MonoBehaviour, IResettable
+    public class Balloon : MonoBehaviour
     {
-        [SerializeField] float riseSpeed = 2.1f;
+        readonly List<Fragment> _contacts = new List<Fragment>(16);
 
+        GameplayTuning _tuning;
         Rigidbody _body;
         Vector3 _startPos;
 
-        public float RiseSpeed => riseSpeed;
+        public bool Rising { get; set; }
+        public bool TouchedFinish { get; private set; }
+        public IReadOnlyList<Fragment> Contacts => _contacts;
+        public Vector3 StartPosition => _startPos;
 
-        void Awake()
+        [Inject]
+        public void Construct(GameplayTuning tuning)
         {
+            _tuning = tuning;
             _body = GetComponent<Rigidbody>();
             _body.isKinematic = true;
             _body.interpolation = RigidbodyInterpolation.Interpolate;
@@ -23,26 +34,32 @@ namespace Radial
 
         void FixedUpdate()
         {
-            var gm = GameManager.Instance;
-            if (gm && gm.State != GameState.Playing) return;
-            _body.MovePosition(_body.position + Vector3.up * (riseSpeed * Time.fixedDeltaTime));
+            if (!Rising) return;
+            _body.MovePosition(_body.position + Vector3.up * (_tuning.riseSpeed * Time.fixedDeltaTime));
         }
 
-        void OnTriggerEnter(Collider other) => Check(other);
-        void OnTriggerStay(Collider other) => Check(other);
+        void OnTriggerEnter(Collider other) => Record(other);
+        void OnTriggerStay(Collider other) => Record(other);
 
-        void Check(Collider other)
+        void Record(Collider other)
         {
-            var gm = GameManager.Instance;
-            if (!gm || gm.State != GameState.Playing) return;
-            if (other.TryGetComponent<FinishLine>(out _)) { gm.Win(); return; }
-            if (other.TryGetComponent<Fragment>(out var f) && f.IsDangerous) gm.Lose();
+            if (!Rising) return;
+            if (other.TryGetComponent<FinishLine>(out _)) { TouchedFinish = true; return; }
+            if (other.TryGetComponent<Fragment>(out var f) && !_contacts.Contains(f)) _contacts.Add(f);
         }
 
-        public void ResetState()
+        public void ClearContacts()
         {
-            transform.position = _startPos;
+            _contacts.Clear();
+            TouchedFinish = false;
+        }
+
+        public void ResetToStart()
+        {
+            Rising = false;
+            ClearContacts();
             _body.position = _startPos;
+            transform.position = _startPos;
         }
     }
 }
