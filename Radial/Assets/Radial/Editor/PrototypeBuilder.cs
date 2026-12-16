@@ -43,6 +43,9 @@ namespace Radial.EditorTools
             var mSphere = Lit("M_Sphere", new Color(0.52f, 0.86f, 0.73f), 0.75f);
             var mBlade = Lit("M_Blade", new Color(0.74f, 0.62f, 0.92f));
             var mHinge = Lit("M_Hinge", new Color(0.22f, 0.13f, 0.26f));
+            var mBall = Lit("M_Ball", new Color(0.96f, 0.62f, 0.55f), 0.8f);
+            var mWall = Lit("M_Wall", new Color(0.20f, 0.16f, 0.27f), 0.2f);
+            var mPlug = Lit("M_Plug", new Color(0.86f, 0.95f, 0.88f));
             var mSky = Unlit("M_Sky", Tex(Art + "/Environment/dusk_sky_9x16.png"));
             var spriteMat = AssetDatabase.LoadAssetAtPath<Material>(
                 "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat");
@@ -52,6 +55,9 @@ namespace Radial.EditorTools
             var fBeam = FragmentPrefab("Frag_Beam", PrimitiveType.Cube, new Vector3(0.98f, 0.35f, 0.7f), mBeam, false);
             var fSphere = FragmentPrefab("Frag_Sphere", PrimitiveType.Sphere, Vector3.one * 1.3f, mSphere, true);
             var fBlade = FragmentPrefab("Frag_BladeSegment", PrimitiveType.Cube, new Vector3(0.93f, 0.5f, 0.6f), mBlade, false);
+            var fBall = FragmentPrefab("Frag_Ball", PrimitiveType.Sphere, Vector3.one * 0.8f, mBall, true);
+            var fPlug = FragmentPrefab("Frag_Plug", PrimitiveType.Cube, new Vector3(0.83f, 0.9f, 0.6f), mPlug, false);
+            var fWedge = FragmentPrefab("Frag_Wedge", PrimitiveType.Cube, new Vector3(1.4f, 1.4f, 0.6f), mTile, false);
 
             // ---------- obstacles ----------
             var oBridge = TileBridge(fTile);
@@ -59,6 +65,12 @@ namespace Radial.EditorTools
             var oShelfR = SphereShelf("Obs_SphereShelf_R", +1, fBeam, fSphere);
             var oBladeL = Blade("Obs_Blade_L", +1, fBlade, mHinge);
             var oBladeR = Blade("Obs_Blade_R", -1, fBlade, mHinge);
+            var oCupL = BallContainerObstacle("Obs_BallCup_L", -1.8f, fBeam, fBall);
+            var oCupR = BallContainerObstacle("Obs_BallCup_R", +1.8f, fBeam, fBall);
+            var oVault = BallVault(fPlug, fBall, mWall);
+            var oSpinner = Spinner(fBeam, fTile);
+            var oTeethL = WallTeeth("Obs_WallTeeth_L", -1, fWedge, mWall);
+            var oTeethR = WallTeeth("Obs_WallTeeth_R", +1, fWedge, mWall);
 
             // ---------- blocks ----------
             var bBridge = BlockPrefab("Block_TileBridge", 6f, root =>
@@ -79,8 +91,32 @@ namespace Radial.EditorTools
                 BladeInstance(oBladeL, root, 8.5f, 240f);
                 BladeInstance(oBladeR, root, 11.5f, 60f);
             });
+            var bCups = BlockPrefab("Block_BallCups", 4f, root =>
+            {
+                Place(oCupL, root, new Vector3(0, 1f, 0)); // side by side: both inner walls reach the path
+                Place(oCupR, root, new Vector3(0, 1f, 0));
+            });
+            var bVault = BlockPrefab("Block_BallVault", 6f, root => Place(oVault, root, new Vector3(0, 1f, 0)));
+            var bSpinners = BlockPrefab("Block_Spinners", 10f, root =>
+            {
+                SpinnerInstance(oSpinner, root, new Vector3(0f, 2.5f, 0f), 50f, 0f);
+                SpinnerInstance(oSpinner, root, new Vector3(0f, 7.5f, 0f), -50f, 90f);
+            });
+            var bTeeth = BlockPrefab("Block_WallTeeth", 10f, root =>
+            {
+                Place(oTeethL, root, Vector3.zero);
+                Place(oTeethR, root, Vector3.zero);
+            });
 
-            BuildScene(new[] { bBridge, bSpheres, bBlades }, new[] { 4f, 5f, 5f }, mSky, spriteMat);
+            // ---------- levels: own layouts on the reference mechanics ----------
+            var sequence = ConfigAsset<LevelSequence>(ConfigDir + "/LevelSequence.asset");
+            sequence.levels.Clear();
+            sequence.levels.Add(LevelAsset("Level_01", (bBridge, 4f), (bSpheres, 3f), (bBridge, 3f), (bVault, 3f)));
+            sequence.levels.Add(LevelAsset("Level_02", (bCups, 4f), (bSpinners, 3f), (bCups, 3f), (bSpinners, 3f)));
+            sequence.levels.Add(LevelAsset("Level_03", (bBlades, 4f), (bTeeth, 3f), (bSpheres, 3f)));
+            EditorUtility.SetDirty(sequence);
+
+            BuildScene(sequence, mSky, spriteMat);
             AssetDatabase.SaveAssets();
             Debug.Log("[Radial] Prototype built: " + ScenePath);
         }
@@ -213,6 +249,32 @@ namespace Radial.EditorTools
         }
 
         /// <param name="wall">-1: shelf attached to the left wall, +1: right wall.</param>
+        /// <summary>U-shaped container of beams (bottom + two walls) with three balls resting inside.</summary>
+        /// <param name="centreX">Container centre; the inner bottom beam reaches into the balloon's path.</param>
+        static GameObject BallContainerObstacle(string name, float centreX, GameObject beam, GameObject ball)
+        {
+            var root = new GameObject(name);
+            var obs = root.AddComponent<BallContainer>();
+            for (int i = -1; i <= 1; i++)
+                Place(beam, root.transform, new Vector3(centreX + i, 0f, 0f)).name = $"Bottom_{i + 1}";
+            for (int s = -1; s <= 1; s += 2)
+            for (int h = 0; h < 2; h++)
+            {
+                var w = Place(beam, root.transform, new Vector3(centreX + s * 1.65f, 0.5f + h * 0.98f, 0f));
+                w.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                w.name = $"Wall_{(s < 0 ? "L" : "R")}{h}";
+            }
+            var balls = new Fragment[3];
+            for (int i = 0; i < balls.Length; i++)
+            {
+                var b = Place(ball, root.transform, new Vector3(centreX + (i - 1) * 0.85f, 0.175f + 0.41f, 0f));
+                b.name = $"Ball_{i}";
+                balls[i] = b.GetComponent<Fragment>();
+            }
+            obs.Setup(balls);
+            return Save(root, $"{ObsDir}/{name}.prefab");
+        }
+
         static GameObject SphereShelf(string name, int wall, GameObject beam, GameObject sphere)
         {
             var root = new GameObject(name);
@@ -276,7 +338,7 @@ namespace Radial.EditorTools
 
         // ================= scene =================
 
-        static void BuildScene(GameObject[] blocks, float[] gaps, Material sky, Material spriteMat)
+        static void BuildScene(LevelSequence sequence, Material sky, Material spriteMat)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -315,13 +377,7 @@ namespace Radial.EditorTools
             bgr.shadowCastingMode = ShadowCastingMode.Off;
 
             var tuning = ConfigAsset<GameplayTuning>(ConfigDir + "/GameplayTuning.asset");
-            var layout = ConfigAsset<LevelLayout>(ConfigDir + "/Level_01.asset");
-            if (layout.blocks.Count == 0) // keep an edited layout on rebuild
-            {
-                for (int i = 0; i < blocks.Length; i++)
-                    layout.blocks.Add(new LevelLayout.Entry { block = blocks[i].GetComponent<Block>(), gapBefore = gaps[i] });
-                EditorUtility.SetDirty(layout);
-            }
+            var layout = sequence.levels[0]; // edit-time preview of the finish
 
             // balloon
             var balloon = new GameObject("Balloon");
@@ -383,7 +439,7 @@ namespace Radial.EditorTools
             // composition root of the scene
             var contextGo = new GameObject("SceneContext");
             var installer = contextGo.AddComponent<GameplayInstaller>();
-            installer.Setup(tuning, layout, cam, follow, balloonComp, vortex, levelRoot);
+            installer.Setup(tuning, sequence, cam, follow, balloonComp, vortex, levelRoot);
             var context = contextGo.AddComponent<Zenject.SceneContext>();
             context.Installers = new Zenject.MonoInstaller[] { installer };
             AssetDatabase.SaveAssets();
@@ -478,20 +534,21 @@ namespace Radial.EditorTools
             text.alignment = TextAnchor.MiddleCenter;
             text.color = new Color(1f, 0.95f, 0.85f);
 
-            var btnRt = Rect("RetryButton", panel, new Vector2(0.5f, 0.42f), new Vector2(0.5f, 0.42f));
-            btnRt.sizeDelta = new Vector2(480f, 150f);
-            var btnImg = btnRt.gameObject.AddComponent<Image>();
-            btnImg.color = new Color(0.96f, 0.47f, 0.42f);
-            var btn = btnRt.gameObject.AddComponent<Button>();
-            btn.targetGraphic = btnImg;
-            var label = Rect("Label", btnRt, Vector2.zero, Vector2.one).gameObject.AddComponent<Text>();
-            label.font = font;
-            label.text = "RETRY";
-            label.fontSize = 64;
-            label.fontStyle = FontStyle.Bold;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.color = Color.white;
+            var btn = MakeButton(panel, "RetryButton", "RETRY", 0.42f, new Color(0.96f, 0.47f, 0.42f), font);
+            var next = MakeButton(panel, "NextButton", "NEXT", 0.30f, new Color(0.42f, 0.78f, 0.66f), font);
             panel.gameObject.SetActive(false);
+
+            var levelLabel = Rect("LevelLabel", canvasGo.transform, new Vector2(0f, 1f), new Vector2(1f, 1f)).gameObject.AddComponent<Text>();
+            var llRt = (RectTransform)levelLabel.transform;
+            llRt.pivot = new Vector2(0.5f, 1f);
+            llRt.sizeDelta = new Vector2(0f, 60f);
+            llRt.anchoredPosition = new Vector2(0f, -100f);
+            levelLabel.font = font;
+            levelLabel.fontSize = 44;
+            levelLabel.fontStyle = FontStyle.Bold;
+            levelLabel.alignment = TextAnchor.MiddleCenter;
+            levelLabel.color = new Color(1f, 0.95f, 0.85f, 0.9f);
+            levelLabel.raycastTarget = false;
 
             var hint = Rect("StartHint", canvasGo.transform, new Vector2(0f, 0.12f), new Vector2(1f, 0.2f)).gameObject.AddComponent<Text>();
             hint.font = font;
@@ -502,7 +559,127 @@ namespace Radial.EditorTools
             hint.raycastTarget = false;
 
             var hud = canvasGo.AddComponent<GameHud>();
-            hud.Setup(panel.gameObject, text, btn, fill, hint.gameObject);
+            hud.Setup(panel.gameObject, text, btn, next, levelLabel, fill, hint.gameObject);
+        }
+
+        static Button MakeButton(Transform parent, string name, string caption, float y, Color color, Font font)
+        {
+            var rt = Rect(name, parent, new Vector2(0.5f, y), new Vector2(0.5f, y));
+            rt.sizeDelta = new Vector2(480f, 150f);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.color = color;
+            var button = rt.gameObject.AddComponent<Button>();
+            button.targetGraphic = img;
+            var label = Rect("Label", rt, Vector2.zero, Vector2.one).gameObject.AddComponent<Text>();
+            label.font = font;
+            label.text = caption;
+            label.fontSize = 64;
+            label.fontStyle = FontStyle.Bold;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.color = Color.white;
+            return button;
+        }
+
+        static LevelLayout LevelAsset(string name, params (GameObject block, float gap)[] entries)
+        {
+            var layout = ConfigAsset<LevelLayout>($"{ConfigDir}/{name}.asset");
+            layout.blocks.Clear();
+            foreach (var (block, gap) in entries)
+                layout.blocks.Add(new LevelLayout.Entry { block = block.GetComponent<Block>(), gapBefore = gap });
+            EditorUtility.SetDirty(layout);
+            return layout;
+        }
+
+        static GameObject Wall(Transform parent, string name, Vector3 centre, Vector3 size, Material mat)
+        {
+            // indestructible scenery: a plain collider, not a Fragment, so it never harms the balloon or gets captured
+            var w = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            w.name = name;
+            w.transform.SetParent(parent, false);
+            w.transform.localPosition = centre;
+            w.transform.localScale = size;
+            w.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return w;
+        }
+
+        /// <summary>Wide container across the corridor: balls rest on a floor sloping to a central opening closed by two plugs.</summary>
+        static GameObject BallVault(GameObject plug, GameObject ball, Material wallMat)
+        {
+            var root = new GameObject("Obs_BallVault");
+            var obs = root.AddComponent<BallContainer>();
+            const float gap = 0.85f; // half-width of the central opening
+            for (int s = -1; s <= 1; s += 2)
+            {
+                // floor from the side wall to the opening, sloping 8° down toward the centre
+                var floor = Wall(root.transform, s < 0 ? "Floor_L" : "Floor_R", new Vector3(s * (gap + 1.85f), 0.25f, 0f), new Vector3(3.7f, 0.4f, 1f), wallMat);
+                floor.transform.localRotation = Quaternion.Euler(0f, 0f, s * 8f);
+                Wall(root.transform, s < 0 ? "Side_L" : "Side_R", new Vector3(s * 4.55f, 2.2f, 0f), new Vector3(0.5f, 4f, 1f), wallMat);
+                Wall(root.transform, s < 0 ? "Lip_L" : "Lip_R", new Vector3(s * 3.75f, 4.0f, 0f), new Vector3(1.6f, 0.4f, 1f), wallMat);
+            }
+            for (int s = -1; s <= 1; s += 2)
+                Place(plug, root.transform, new Vector3(s * 0.425f, 0.1f, 0f)).name = s < 0 ? "Plug_L" : "Plug_R";
+            var balls = new Fragment[6];
+            for (int i = 0; i < 3; i++)
+            for (int s = -1; s <= 1; s += 2)
+            {
+                float x = s * (gap + 0.45f + i * 0.85f);
+                float floorTop = 0.45f + Mathf.Tan(8f * Mathf.Deg2Rad) * (Mathf.Abs(x) - gap - 1.85f);
+                var b = Place(ball, root.transform, new Vector3(x, floorTop + 0.42f, 0f));
+                b.name = $"Ball_{(s < 0 ? "L" : "R")}{i}";
+                balls[i * 2 + (s < 0 ? 0 : 1)] = b.GetComponent<Fragment>();
+            }
+            obs.Setup(balls);
+            return Save(root, $"{ObsDir}/Obs_BallVault.prefab");
+        }
+
+        /// <summary>Bracket-shaped figure of fragments turning around its centre.</summary>
+        static GameObject Spinner(GameObject beam, GameObject tile)
+        {
+            var root = new GameObject("Obs_Spinner");
+            var rb = root.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            root.AddComponent<RotatingCluster>();
+            for (int i = -1; i <= 1; i++)
+            {
+                var spine = Place(beam, root.transform, new Vector3(-0.9f, i * 0.98f, 0f));
+                spine.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                spine.name = $"Spine_{i + 1}";
+            }
+            Place(beam, root.transform, new Vector3(0.05f, 1.3f, 0f)).name = "Arm_Top";
+            Place(beam, root.transform, new Vector3(0.05f, -1.3f, 0f)).name = "Arm_Bottom";
+            Place(beam, root.transform, new Vector3(1.0f, 1.3f, 0f)).name = "Arm_TopTip";
+            var core = Place(tile, root.transform, new Vector3(0.3f, -0.1f, 0f));
+            core.transform.localScale = Vector3.one * 0.7f;
+            core.name = "Core";
+            return Save(root, $"{ObsDir}/Obs_Spinner.prefab");
+        }
+
+        static void SpinnerInstance(GameObject prefab, Transform parent, Vector3 pos, float speed, float phase)
+        {
+            var go = Place(prefab, parent, pos);
+            var so = new SerializedObject(go.GetComponent<RotatingCluster>());
+            so.FindProperty("angularSpeed").floatValue = speed;
+            so.FindProperty("phaseDegrees").floatValue = phase;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Dark side wall with diamond teeth whose tips reach into the balloon's path.</summary>
+        /// <param name="side">-1: left wall, +1: right wall (teeth are staggered between the sides).</param>
+        static GameObject WallTeeth(string name, int side, GameObject wedge, Material wallMat)
+        {
+            var root = new GameObject(name);
+            root.AddComponent<Obstacle>();
+            const float face = 1.35f;
+            Wall(root.transform, "Wall", new Vector3(side * (face + 1.75f), 5f, 0.3f), new Vector3(3.5f, 10f, 1f), wallMat);
+            float[] ys = side < 0 ? new[] { 1.5f, 4.5f, 7.5f } : new[] { 3f, 6f, 9f };
+            for (int i = 0; i < ys.Length; i++)
+            {
+                var t = Place(wedge, root.transform, new Vector3(side * face, ys[i], 0f));
+                t.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                t.name = $"Tooth_{i}";
+            }
+            return Save(root, $"{ObsDir}/{name}.prefab");
         }
 
         static RectTransform Rect(string name, Transform parent, Vector2 min, Vector2 max)

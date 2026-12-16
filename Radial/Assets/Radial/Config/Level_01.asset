@@ -18,9 +18,12 @@ MonoBehaviour:
     gapBefore: 4
     offsetX: 0
   - block: {fileID: 7825893789922103554, guid: ef70f9030476efc43ac6230ce8ae1afa, type: 3}
-    gapBefore: 5
+    gapBefore: 3
     offsetX: 0
-  - block: {fileID: 4363436653039684670, guid: 070c26a6ef6dca74aad15e6906d43ca4, type: 3}
-    gapBefore: 5
+  - block: {fileID: 8547674655981981751, guid: 9b50eb21d2422774db7cc99924b23a41, type: 3}
+    gapBefore: 3
+    offsetX: 0
+  - block: {fileID: 5095730105013305760, guid: c11c421fab3e34a42bc19e2161ce1da5, type: 3}
+    gapBefore: 3
     offsetX: 0
   finishGap: 5

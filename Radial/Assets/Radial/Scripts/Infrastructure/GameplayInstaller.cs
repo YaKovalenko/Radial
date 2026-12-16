@@ -8,7 +8,7 @@ namespace Radial
     {
         [Header("Configuration")]
         [SerializeField] GameplayTuning tuning;
-        [SerializeField] LevelLayout levelLayout;
+        [SerializeField] LevelSequence levelSequence;
 
         [Header("Scene")]
         [SerializeField] Camera gameplayCamera;
@@ -17,15 +17,15 @@ namespace Radial
         [SerializeField] VortexView vortexView;
         [SerializeField] LevelRoot levelRoot;
 
-        public void Setup(GameplayTuning t, LevelLayout layout, Camera cam, CameraFollow follow, Balloon b, VortexView v, LevelRoot root)
+        public void Setup(GameplayTuning t, LevelSequence sequence, Camera cam, CameraFollow follow, Balloon b, VortexView v, LevelRoot root)
         {
-            tuning = t; levelLayout = layout; gameplayCamera = cam; cameraFollow = follow; balloon = b; vortexView = v; levelRoot = root;
+            tuning = t; levelSequence = sequence; gameplayCamera = cam; cameraFollow = follow; balloon = b; vortexView = v; levelRoot = root;
         }
 
         public override void InstallBindings()
         {
             Container.BindInstance(tuning);
-            Container.BindInstance(levelLayout);
+            Container.BindInstance(levelSequence);
 
             Container.BindInstance(gameplayCamera);
             Container.BindInstance(cameraFollow);
@@ -33,6 +33,8 @@ namespace Radial
             Container.BindInstance(vortexView);
             Container.BindInstance(levelRoot);
 
+            Container.Bind<LevelProgress>().AsSingle();
+            Container.Bind<LevelNavigator>().AsSingle();
             Container.Bind<IPointerInput>().To<PointerInput>().AsSingle();
             Container.Bind<AttemptState>().AsSingle();
             Container.Bind<Level>().AsSingle();

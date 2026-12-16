@@ -10,7 +10,7 @@ namespace Radial
     {
         public bool Running { get; private set; }
 
-        public void SetRunning(bool running) => Running = running;
+        public virtual void SetRunning(bool running) => Running = running;
 
         /// <summary>Restore the obstacle's own state. Fragments are reset by the level.</summary>
         public virtual void ResetState() => Running = false;

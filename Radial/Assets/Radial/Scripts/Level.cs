@@ -9,14 +9,14 @@ namespace Radial
     /// </summary>
     public class Level
     {
-        readonly LevelLayout _layout;
+        readonly LevelProgress _progress;
         readonly LevelRoot _root;
         readonly List<Fragment> _fragments = new List<Fragment>(256);
         readonly List<Obstacle> _obstacles = new List<Obstacle>(32);
 
-        public Level(LevelLayout layout, LevelRoot root)
+        public Level(LevelProgress progress, LevelRoot root)
         {
-            _layout = layout;
+            _progress = progress;
             _root = root;
         }
 
@@ -32,8 +32,9 @@ namespace Radial
             IsBuilt = true;
             Transform root = _root.transform;
             StartY = root.position.y;
-            float y = StartY + _layout.startOffset;
-            foreach (var e in _layout.blocks)
+            var layout = _progress.CurrentLayout;
+            float y = StartY + layout.startOffset;
+            foreach (var e in layout.blocks)
             {
                 if (!e.block) continue;
                 y += e.gapBefore;
@@ -42,7 +43,7 @@ namespace Radial
                 b.name = e.block.name;
                 y += b.Length;
             }
-            FinishY = y + _layout.finishGap;
+            FinishY = y + layout.finishGap;
             _root.Finish.position = new Vector3(0f, FinishY, 0f);
 
             root.GetComponentsInChildren(true, _fragments);

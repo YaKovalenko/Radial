@@ -47,13 +47,15 @@ namespace Radial.Tests
             if (Tuning && _tuningBackup) JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(_tuningBackup), Tuning);
             if (_tuningBackup) Object.Destroy(_tuningBackup);
             Application.targetFrameRate = -1;
+            PlayerPrefs.DeleteKey(LevelProgress.PrefsKey);
             Time.timeScale = 1f;
             InputSystem.settings.backgroundBehavior = _bg;
             InputSystem.settings.editorInputBehaviorInPlayMode = _ed;
         }
 
-        protected IEnumerator LoadScene(bool acceptInput = false, bool start = false)
+        protected IEnumerator LoadScene(bool acceptInput = false, bool start = false, int levelIndex = 0)
         {
+            PlayerPrefs.SetInt(LevelProgress.PrefsKey, levelIndex);
             yield return SceneManager.LoadSceneAsync(SceneName, LoadSceneMode.Single);
             yield return null; // SceneContext installed, IInitializable ran
             var context = Object.FindFirstObjectByType<SceneContext>();
