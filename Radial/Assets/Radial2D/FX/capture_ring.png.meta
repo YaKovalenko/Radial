@@ -1,0 +1,845 @@
+fileFormatVersion: 2
+guid: fe68e68d9a9b0ca47b34b51eb43854b9
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7286617096287874971
+    second: capture_ring_0
+  - first:
+      213: -565341950000213754
+    second: capture_ring_1
+  - first:
+      213: -2600937906726152929
+    second: capture_ring_2
+  - first:
+      213: -712550976488443574
+    second: capture_ring_3
+  - first:
+      213: 5417692431975836247
+    second: capture_ring_4
+  - first:
+      213: -6343934308198328584
+    second: capture_ring_5
+  - first:
+      213: 7366095860544519252
+    second: capture_ring_6
+  - first:
+      213: -1633474859618999804
+    second: capture_ring_7
+  - first:
+      213: -3515239574791318263
+    second: capture_ring_8
+  - first:
+      213: 7853644552618645045
+    second: capture_ring_9
+  - first:
+      213: -2654167346226066357
+    second: capture_ring_10
+  - first:
+      213: -3387869939809621475
+    second: capture_ring_11
+  - first:
+      213: 1808327641570624932
+    second: capture_ring_12
+  - first:
+      213: 1785853119075113859
+    second: capture_ring_13
+  - first:
+      213: -1546811258982668229
+    second: capture_ring_14
+  - first:
+      213: 8795714319479471480
+    second: capture_ring_15
+  - first:
+      213: 447983645774422142
+    second: capture_ring_16
+  - first:
+      213: 865986087828534501
+    second: capture_ring_17
+  - first:
+      213: 8343866188667610849
+    second: capture_ring_18
+  - first:
+      213: 7196362915130614705
+    second: capture_ring_19
+  - first:
+      213: 4686285403955070227
+    second: capture_ring_20
+  - first:
+      213: 4398301645386298668
+    second: capture_ring_21
+  - first:
+      213: 802550224826439479
+    second: capture_ring_22
+  - first:
+      213: 4726688677894130163
+    second: capture_ring_23
+  - first:
+      213: -8057187541141018617
+    second: capture_ring_24
+  - first:
+      213: -3225617355881805036
+    second: capture_ring_25
+  - first:
+      213: 7157119068653600625
+    second: capture_ring_26
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: capture_ring_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 310
+        width: 16
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9fe68694a34f1560800000000000000
+      internalID: 7286617096287874971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 282
+        width: 24
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6015c95ed708728f0800000000000000
+      internalID: -565341950000213754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_2
+      rect:
+        serializedVersion: 2
+        x: 27
+        y: 220
+        width: 71
+        height: 111
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f155db211cc97ebd0800000000000000
+      internalID: -2600937906726152929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_3
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 232
+        width: 139
+        height: 99
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a417c0289a28c16f0800000000000000
+      internalID: -712550976488443574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_4
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 218
+        width: 96
+        height: 113
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75aed3e00928f2b40800000000000000
+      internalID: 5417692431975836247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_5
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 265
+        width: 10
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f6dc69bb51d5f7a0800000000000000
+      internalID: -6343934308198328584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_6
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 253
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45c3b3d6821a93660800000000000000
+      internalID: 7366095860544519252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_7
+      rect:
+        serializedVersion: 2
+        x: 317
+        y: 252
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 402e0ea054bb459e0800000000000000
+      internalID: -1633474859618999804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_8
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 236
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9051b243b3c573fc0800000000000000
+      internalID: -3515239574791318263
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_9
+      rect:
+        serializedVersion: 2
+        x: 225
+        y: 230
+        width: 23
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53614073c10cdfc60800000000000000
+      internalID: 7853644552618645045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_10
+      rect:
+        serializedVersion: 2
+        x: 321
+        y: 250
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4c01c96cd08a2bd0800000000000000
+      internalID: -2654167346226066357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_11
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 96
+        width: 43
+        height: 149
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1a6c6c4d3edbf0d0800000000000000
+      internalID: -3387869939809621475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_12
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 234
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a54659b868781910800000000000000
+      internalID: 1808327641570624932
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_13
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 158
+        width: 85
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38bde7f23ff98c810800000000000000
+      internalID: 1785853119075113859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_14
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 215
+        width: 17
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3863c5fa5f988ae0800000000000000
+      internalID: -1546811258982668229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_15
+      rect:
+        serializedVersion: 2
+        x: 259
+        y: 226
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87df3666297a01a70800000000000000
+      internalID: 8795714319479471480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_16
+      rect:
+        serializedVersion: 2
+        x: 59
+        y: 188
+        width: 19
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e70a19790ce873600800000000000000
+      internalID: 447983645774422142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_17
+      rect:
+        serializedVersion: 2
+        x: 75
+        y: 158
+        width: 91
+        height: 75
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e4337932c9940c00800000000000000
+      internalID: 865986087828534501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_18
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 186
+        width: 25
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e6ece4471e5bc370800000000000000
+      internalID: 8343866188667610849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_19
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 101
+        width: 59
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b3a72f71fd9ed360800000000000000
+      internalID: 7196362915130614705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_20
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 58
+        width: 187
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31507d2feb7090140800000000000000
+      internalID: 4686285403955070227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_21
+      rect:
+        serializedVersion: 2
+        x: 227
+        y: 144
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2534441b08e90d30800000000000000
+      internalID: 4398301645386298668
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_22
+      rect:
+        serializedVersion: 2
+        x: 241
+        y: 120
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 73790396d2b332b00800000000000000
+      internalID: 802550224826439479
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_23
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 94
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f98db93f42989140800000000000000
+      internalID: 4726688677894130163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_24
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 84
+        width: 15
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7082691ce9e1f2090800000000000000
+      internalID: -8057187541141018617
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_25
+      rect:
+        serializedVersion: 2
+        x: 93
+        y: 7
+        width: 236
+        height: 88
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41b8459da1e4c33d0800000000000000
+      internalID: -3225617355881805036
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: capture_ring_26
+      rect:
+        serializedVersion: 2
+        x: 243
+        y: 82
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17fb5467fd1335360800000000000000
+      internalID: 7157119068653600625
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      capture_ring_0: 7286617096287874971
+      capture_ring_1: -565341950000213754
+      capture_ring_10: -2654167346226066357
+      capture_ring_11: -3387869939809621475
+      capture_ring_12: 1808327641570624932
+      capture_ring_13: 1785853119075113859
+      capture_ring_14: -1546811258982668229
+      capture_ring_15: 8795714319479471480
+      capture_ring_16: 447983645774422142
+      capture_ring_17: 865986087828534501
+      capture_ring_18: 8343866188667610849
+      capture_ring_19: 7196362915130614705
+      capture_ring_2: -2600937906726152929
+      capture_ring_20: 4686285403955070227
+      capture_ring_21: 4398301645386298668
+      capture_ring_22: 802550224826439479
+      capture_ring_23: 4726688677894130163
+      capture_ring_24: -8057187541141018617
+      capture_ring_25: -3225617355881805036
+      capture_ring_26: 7157119068653600625
+      capture_ring_3: -712550976488443574
+      capture_ring_4: 5417692431975836247
+      capture_ring_5: -6343934308198328584
+      capture_ring_6: 7366095860544519252
+      capture_ring_7: -1633474859618999804
+      capture_ring_8: -3515239574791318263
+      capture_ring_9: 7853644552618645045
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
