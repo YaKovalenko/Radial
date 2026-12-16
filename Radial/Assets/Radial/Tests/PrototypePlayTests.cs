@@ -69,6 +69,7 @@ namespace Radial.Tests
         {
             yield return Load();
             _vortex.AcceptInput = true;
+            _vortex.Smoothing = 0f; // exact 1:1 check
             // batch-mode test runs have no focused Game view: let device input through regardless of focus
             var settings = InputSystem.settings;
             var prevBackground = settings.backgroundBehavior;

@@ -331,13 +331,21 @@ namespace Radial.EditorTools
             // vortex
             var vortexGo = new GameObject("BlackHole");
             vortexGo.transform.position = new Vector3(0f, 3.2f, 0f);
-            var spin = Sprite(vortexGo.transform, "Spiral", Spr(Art + "/Gameplay/black_hole.png"), spriteMat, 0.58f, new Vector3(0, 0, -0.9f), 20);
-            var ring = Sprite(vortexGo.transform, "CaptureRing", Spr(Art + "/FX/capture_ring.png"), spriteMat, 0.66f, new Vector3(0, 0, -0.95f), 21);
-            ring.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, 0.8f);
+            // visible rim == capture radius: measure the opaque radius of both sprites and fit the ring onto the disc edge
+            float discR = OpaqueRadius(Art + "/Gameplay/black_hole.png");
+            float ringR = OpaqueRadius(Art + "/FX/capture_ring.png");
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(vortexGo.transform, false);
+            var spin = Sprite(visual, "Spiral", Spr(Art + "/Gameplay/black_hole.png"), spriteMat, 1f, new Vector3(0, 0, -0.9f), 20);
+            var ring = Sprite(visual, "CaptureRing", Spr(Art + "/FX/capture_ring.png"), spriteMat, discR / ringR, new Vector3(0, 0, -0.95f), 21);
+            ring.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, 0.9f);
             var vortex = vortexGo.AddComponent<Vortex>();
             var vso = new SerializedObject(vortex);
             vso.FindProperty("cam").objectReferenceValue = cam;
             vso.FindProperty("spinVisual").objectReferenceValue = spin;
+            vso.FindProperty("visualRoot").objectReferenceValue = visual;
+            vso.FindProperty("visualRadiusAtScale1").floatValue = discR;
+            visual.localScale = Vector3.one * (vso.FindProperty("captureRadius").floatValue / discR);
             vso.ApplyModifiedPropertiesWithoutUndo();
 
             // level
@@ -387,6 +395,25 @@ namespace Radial.EditorTools
             float y = so.FindProperty("startOffset").floatValue;
             for (int i = 0; i < blocks.Length; i++) y += gaps[i] + blocks[i].GetComponent<Block>().Length;
             finish.position = new Vector3(0f, y + so.FindProperty("finishGap").floatValue, 0f);
+        }
+
+        /// <summary>Half of the widest opaque extent of a sprite PNG, in world units at scale 1 (100 px per unit).</summary>
+        static float OpaqueRadius(string path)
+        {
+            var tex = new Texture2D(2, 2);
+            tex.LoadImage(File.ReadAllBytes(path));
+            var px = tex.GetPixels32();
+            int w = tex.width, h = tex.height, minX = w, maxX = -1, minY = h, maxY = -1;
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                if (px[y * w + x].a < 128) continue;
+                if (x < minX) minX = x; if (x > maxX) maxX = x;
+                if (y < minY) minY = y; if (y > maxY) maxY = y;
+            }
+            Object.DestroyImmediate(tex);
+            float ppu = Spr(path).pixelsPerUnit;
+            return Mathf.Max(maxX - minX + 1, maxY - minY + 1) * 0.5f / ppu;
         }
 
         static Transform Sprite(Transform parent, string name, Sprite sprite, Material mat, float scale, Vector3 pos, int order)

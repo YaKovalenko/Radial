@@ -35,9 +35,8 @@ namespace Radial
         {
             var gm = GameManager.Instance;
             if (!gm || gm.State != GameState.Playing) return;
-            if (other.GetComponentInParent<FinishLine>()) { gm.Win(); return; }
-            var f = other.GetComponent<Fragment>();
-            if (f && f.IsDangerous) gm.Lose();
+            if (other.TryGetComponent<FinishLine>(out _)) { gm.Win(); return; }
+            if (other.TryGetComponent<Fragment>(out var f) && f.IsDangerous) gm.Lose();
         }
 
         public void ResetState()
