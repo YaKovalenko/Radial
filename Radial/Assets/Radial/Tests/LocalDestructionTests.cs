@@ -1,72 +1,28 @@
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
+using Radial.Radial.Scripts.Core;
+using Radial.Radial.Scripts.Destruction;
+using Radial.Radial.Scripts.Obstacles;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace Radial.Tests
 {
-    /// <summary>
-    /// Local destruction: the hole bites off only the prepared cells it touches, the rest keeps its place and motion;
-    /// balls in side brackets roll to the exit when their block enters the working zone.
-    /// </summary>
     public class LocalDestructionTests : GameplaySceneFixture
     {
-        IEnumerator Wait(float seconds)
-        {
-            for (float t = 0f; t < seconds; t += Time.deltaTime) yield return null;
-        }
-
-        /// <summary>Put the hole somewhere without sweeping the path in between (the next capture starts there).</summary>
-        void TeleportHole(Vector3 p)
-        {
-            Vortex.MoveTo(p);
-            Absorption.Reset();
-        }
-
-        void TeleportBalloon(Vector3 p)
-        {
-            var body = Balloon.GetComponent<Rigidbody>();
-            Balloon.transform.position = p;
-            body.position = p;
-            Physics.SyncTransforms();
-        }
-
-        Piece FindPiece(string name, float maxY = float.MaxValue)
-        {
-            foreach (var p in Level.Pieces) if (p.name == name && p.transform.position.y < maxY) return p;
-            Assert.Fail($"no piece {name}");
-            return null;
-        }
-
-        List<T> Obstacles<T>() where T : Obstacle
-        {
-            var list = new List<T>();
-            foreach (var o in Level.Obstacles) if (o is T t) list.Add(t);
-            return list;
-        }
-
-        IEnumerator StartParked(int level)
-        {
-            yield return LoadScene(levelIndex: level);
-            Loop.StartAttempt();
-            Balloon.Rising = false;
-            yield return null;
-        }
-
         [UnityTest]
         public IEnumerator TileCorner_SmallBite_RestOfTheTileStaysInPlace()
         {
             yield return StartParked(0);
-            var tile = FindPiece("Tile_1_8", 10f); // right end of the upper row of the first wall
+            var tile = FindPiece("Tile_1_8", 10f);
             var whole = tile.GetComponentInChildren<IntactView>();
             var start = new Vector3[tile.Cells.Length];
             for (int i = 0; i < start.Length; i++) start[i] = tile.Cells[i].transform.position;
             float top = whole.WholeRenderer.bounds.max.y;
-            // the next wall is only ~2 units above: the hole touches this tile's top corner and nothing else
             TeleportHole(new Vector3(4.2f, top + Tuning.captureRadius - 0.1f, 0f));
             yield return null;
-            TeleportHole(new Vector3(-4.2f, top - 4f, 0f)); // and away
+            TeleportHole(new Vector3(-4.2f, top - 4f, 0f));
             yield return null;
 
             int taken = tile.CapturedCount;
@@ -90,14 +46,13 @@ namespace Radial.Tests
             yield return StartParked(0);
             var tile = FindPiece("Tile_0_4", 10f);
             var centre = tile.transform.position;
-            Balloon.Rising = true; // contacts are recorded only while the balloon flies
-            TeleportHole(new Vector3(-4.2f, centre.y + 4f, 0f)); // far from the wall
-            TeleportBalloon(centre - new Vector3(0f, 0.15f, 0f)); // the balloon's trigger is centred 0.15 above its pivot
-            yield return new WaitForFixedUpdate(); // physics has reported the contacts with intact cells
-            int dangerous = 0;
-            foreach (var c in Balloon.Contacts) if (c.IsDangerous) dangerous++;
+            Balloon.Rising = true;
+            TeleportHole(new Vector3(-4.2f, centre.y + 4f, 0f));
+            TeleportBalloon(centre - new Vector3(0f, 0.15f, 0f));
+            yield return new WaitForFixedUpdate();
+            int dangerous = Sensor.DangerousContactCount();
             Assert.Greater(dangerous, 0, "the balloon touches intact cells in this step");
-            TeleportHole(centre); // the hole arrives in the same step: capture is registered before the collision check
+            TeleportHole(centre);
             yield return null;
             yield return null;
             Debug.Log($"[Radial] same step: {dangerous} intact contacts, {tile.CapturedCount} cells captured first, state {Loop.State}");
@@ -108,7 +63,7 @@ namespace Radial.Tests
             Balloon.Rising = true;
             TeleportHole(new Vector3(-4.2f, centre.y + 4f, 0f));
             TeleportBalloon(centre - new Vector3(0f, 0.15f, 0f));
-            for (int i = 0; i < 30 && Loop.State == GameState.Playing; i++) yield return null; // time stops on a result
+            for (int i = 0; i < 30 && Loop.State == GameState.Playing; i++) yield return null;
             Assert.AreEqual(GameState.Lost, Loop.State, "an intact cell still ends the attempt");
         }
 
@@ -153,7 +108,6 @@ namespace Radial.Tests
             var v0 = ball.Body.linearVelocity;
             Assert.Greater(v0.magnitude, 0.5f, "the ball is moving");
 
-            // touch the ball's inner edge (the side facing the hole) for one step, then pull away
             float ballR = ball.GetComponentInChildren<IntactView>().WholeRenderer.bounds.extents.x;
             var c = ball.transform.position;
             var toCentre = new Vector3(-Mathf.Sign(c.x), 0f, 0f);

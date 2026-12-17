@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using Radial.Radial.Scripts.Destruction;
 using UnityEngine;
 
 namespace Radial.Tests
 {
-    /// <summary>Independent reference for "which cells should the hole have taken along this path".</summary>
     public static class CaptureGeometry
     {
-        /// <summary>Distance (in the gameplay plane) from a polyline path of the hole's centre to a cell's box.</summary>
         public static float DistanceToPath(Bounds cell, IList<Vector3> path)
         {
             float best = float.MaxValue;
@@ -26,10 +25,6 @@ namespace Radial.Tests
             return best;
         }
 
-        /// <summary>
-        /// Every cell within the radius of the path is taken (no gaps), none farther (crisp edge).
-        /// Cells within <paramref name="band"/> of the rim may go either way. Bounds must be recorded before the capture.
-        /// </summary>
         public static (int taken, int expected) AssertChannel(List<Fragment> cells, List<Bounds> before, IList<Vector3> path, float r, float band = 0.03f)
         {
             int taken = 0, expected = 0;

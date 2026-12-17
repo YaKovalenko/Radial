@@ -1,10 +1,10 @@
+using Radial.Radial.Scripts.StaticData;
 using UnityEngine;
 
-namespace Radial
+namespace Radial.Radial.Scripts.Config
 {
-    /// <summary>Shared feel parameters of the gameplay scene. Edit the asset in the Inspector; values apply on the next frame.</summary>
     [CreateAssetMenu(menuName = "Radial/Gameplay Tuning", fileName = "GameplayTuning")]
-    public class GameplayTuning : ScriptableObject
+    public class GameplayTuning : StaticDataObject
     {
         [Header("Balloon")]
         [Min(0.1f)] public float riseSpeed = 2.1f;
@@ -22,8 +22,6 @@ namespace Radial
         [Header("Capture")]
         [Tooltip("Capture zone radius. The visible rim of the hole is scaled to match it.")]
         [Range(0.5f, 2f)] public float captureRadius = 1.05f;
-        [Tooltip("Max distance between swept samples, as a fraction of the capture radius.")]
-        [Range(0.05f, 0.5f)] public float sweepStep = 0.2f; // kept for old assets: the swept test is exact now
 
         [Header("Swallow animation")]
         [Tooltip("Pull toward the centre (1/s, exponential). Stronger than the swirl: a short arc inward.")]

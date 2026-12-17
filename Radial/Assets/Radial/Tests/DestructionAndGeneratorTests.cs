@@ -1,33 +1,35 @@
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
+using Radial.Radial.Scripts.Config;
+using Radial.Radial.Scripts.Core;
+using Radial.Radial.Scripts.Destruction;
+using Radial.Radial.Scripts.Levels;
+using Radial.Radial.Scripts.Obstacles;
+using Radial.Radial.Scripts.Vortex;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace Radial.Tests
 {
-    /// <summary>Whole model until the first capture, then separate pieces; generated levels after the static ones.</summary>
     public class DestructionAndGeneratorTests : GameplaySceneFixture
     {
-        // ---------------- whole model → fragments ----------------
-
         [UnityTest]
         public IEnumerator WholeModel_UntilFirstCapture_ThenSurvivingCellsInPlace_RetryRestoresIt()
         {
             yield return LoadScene(levelIndex: 0);
-            Assert.Greater(Level.IntactViews.Count, 30, "every piece has its whole view");
+            Assert.Greater(Level.Pieces.Count, 30, "every piece has its whole view");
             int covered = 0;
-            foreach (var v in Level.IntactViews)
+            foreach (var p in Level.Pieces)
             {
-                Assert.IsTrue(v.IsIntact && v.WholeRenderer.enabled, $"{v.name}: whole look shown at start");
-                foreach (var f in v.Fragments)
+                Assert.IsTrue(p.IsIntact && p.Whole.WholeRenderer.enabled, $"{p.name}: whole look shown at start");
+                foreach (var f in p.Cells)
                 {
                     Assert.IsFalse(f.View.enabled, $"{f.name}: cell hidden while whole");
                     Assert.IsTrue(f.Collider.enabled, $"{f.name}: contact is checked against the real cells from the start");
                     covered++;
                 }
             }
-            // shared assets: equal cells share one sprite and material, prepared in the editor
             var tiles = new List<Fragment>();
             foreach (var f in Level.Fragments) if (f.PieceName.StartsWith("Tile_")) tiles.Add(f);
             var sprite = ((SpriteRenderer)tiles[0].View).sprite;
@@ -37,30 +39,29 @@ namespace Radial.Tests
                 Assert.AreSame(sprite, ((SpriteRenderer)t.View).sprite, "equal cells share the sprite");
                 Assert.AreSame(mat, t.View.sharedMaterial, "and the material");
             }
-            Debug.Log($"[Radial] {Level.IntactViews.Count} whole views over {covered} prepared cells ({Level.Fragments.Count} fragments in the level)");
+            Debug.Log($"[Radial] {Level.Pieces.Count} whole views over {covered} prepared cells ({Level.Fragments.Count} fragments in the level)");
 
-            // touch one corner cell of one tile: only that tile switches to its cells, in the same step
             Piece tile = null;
-            foreach (var p in Level.Pieces) if (p.name == "Tile_0_4") { tile = p; break; }
+            foreach (var candidate in Level.Pieces) if (candidate.name == "Tile_0_4") { tile = candidate; break; }
             var view = tile.GetComponentInChildren<IntactView>();
             var corner = tile.Cells[0];
             Loop.StartAttempt();
-            corner.Capture(VortexView.transform, Tuning);
+            Swallow(corner);
             Assert.IsFalse(view.IsIntact, "first capture switches this tile to cells");
             Assert.IsFalse(view.WholeRenderer.enabled);
             foreach (var f in tile.Cells)
                 if (f != corner) Assert.IsTrue(f.View.enabled && f.Collider.enabled && !f.IsCaptured, $"{f.name}: surviving cell shown in place");
             Assert.IsFalse(corner.Collider.enabled, "captured cell is harmless at once");
-            Assert.AreEqual(Fragment.CapturedSortingOrder, corner.View.sortingOrder, "drawn over the hole while swallowed");
+            Assert.AreEqual(RenderOrder.Swallowed, corner.View.sortingOrder, "drawn over the hole while swallowed");
             Assert.Less(corner.transform.position.z, VortexView.transform.position.z - 0.9f, "in front of the hole's disc and rim");
-            foreach (var v in Level.IntactViews) if (v != view) Assert.IsTrue(v.IsIntact, $"{v.name}: other tiles stay whole");
+            foreach (var p in Level.Pieces) if (p != tile) Assert.IsTrue(p.IsIntact, $"{p.name}: other tiles stay whole");
             yield return null;
 
             Loop.Retry();
-            foreach (var v in Level.IntactViews)
+            foreach (var p in Level.Pieces)
             {
-                Assert.IsTrue(v.IsIntact && v.WholeRenderer.enabled, $"{v.name}: whole again after Retry");
-                foreach (var f in v.Fragments) Assert.IsFalse(f.View.enabled);
+                Assert.IsTrue(p.IsIntact && p.Whole.WholeRenderer.enabled, $"{p.name}: whole again after Retry");
+                foreach (var f in p.Cells) Assert.IsFalse(f.View.enabled);
             }
         }
 
@@ -80,7 +81,6 @@ namespace Radial.Tests
                 var b = c.Collider.bounds;
                 area += b.size.x * b.size.y;
                 if (c.View is MeshRenderer) clipped++;
-                // the farthest corner of the cell's box may poke out only where the cell was clipped to the rim
                 Assert.Less(Vector2.Distance(b.center, whole.center), r, $"{c.name}: inside the disc");
             }
             Debug.Log($"[Radial] sphere: {sphere.Cells.Length} cells, {clipped} clipped to the disc, box area {area:F2} vs disc {Mathf.PI * r * r:F2}");
@@ -88,8 +88,6 @@ namespace Radial.Tests
             Assert.Greater(clipped, 8, "edge cells follow the outline");
             Assert.AreEqual(Mathf.PI * r * r, area, Mathf.PI * r * r * 0.2f, "cells cover the disc");
         }
-
-        // ---------------- generated levels ----------------
 
         static List<string> Names(LevelLayout layout)
         {
@@ -121,7 +119,6 @@ namespace Radial.Tests
                 CollectionAssert.AreEqual(Names(a), Names(b), $"level {n}: the seed gives the same combination");
                 Assert.GreaterOrEqual(Length(a), cfg.minLength, $"level {n}: long enough");
 
-                // categories in order = concatenation of the used templates (the last one may be cut by the length)
                 var expected = new List<BlockCategory>();
                 foreach (var name in used) expected.AddRange(cfg.templates.Find(t => t.name == name).slots);
                 for (int i = 0; i < a.blocks.Count; i++)
@@ -137,12 +134,13 @@ namespace Radial.Tests
         [UnityTest]
         public IEnumerator AfterStaticLevels_NextIsGenerated_LossRepeatsTheSameCombination()
         {
-            yield return LoadScene(levelIndex: 2); // last static level
+            yield return LoadScene(levelIndex: 2);
             var progress = Container.Resolve<LevelProgress>();
             Assert.IsFalse(progress.IsGenerated);
-            Container.Resolve<LevelNavigator>().GoToNextLevel();
-            yield return null;
-            yield return null;
+            var previous = Object.FindFirstObjectByType<Zenject.SceneContext>();
+            Levels.LevelUp();
+            Levels.LoadCurrentLevel();
+            yield return WaitForReload(previous);
             var context = Object.FindFirstObjectByType<Zenject.SceneContext>();
             progress = context.Container.Resolve<LevelProgress>();
             var level = context.Container.Resolve<Level>();
@@ -157,7 +155,6 @@ namespace Radial.Tests
             foreach (Transform b in Object.FindFirstObjectByType<LevelRoot>().transform) if (b.GetComponent<Block>()) blocks.Add(b.name);
             CollectionAssert.AreEqual(names, blocks, "the scene is built from the generated layout");
 
-            // lose, Retry: the same combination is played again
             loop.StartAttempt();
             vortex.MoveTo(new Vector3(4.2f, 3f, 0f));
             for (float t = 0f; t < 30f && loop.State == GameState.Playing; t += Time.deltaTime) yield return null;

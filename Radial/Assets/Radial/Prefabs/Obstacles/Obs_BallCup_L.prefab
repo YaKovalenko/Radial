@@ -53,12 +53,11 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 08533e45f70348e44a477ba8d1cfd23b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Radial.Runtime::Radial.BallContainer
-  balls:
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Radial.Scripts.Obstacles.BallContainer
+  _balls:
   - {fileID: 3408633824732953436}
   - {fileID: 4877575671479138863}
   - {fileID: 6325925714108260150}
-  despawnDrop: 30
 --- !u!1001 &502644443078885278
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -312,7 +311,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e43a78eb2051af94e84c17824e5f637d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Radial.Runtime::Radial.Piece
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Radial.Scripts.Destruction.Piece
 --- !u!4 &4735486677772388074 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8736980797564673685, guid: 719b3b767f3cca247bb7d8a37d220e96, type: 3}
@@ -390,7 +389,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e43a78eb2051af94e84c17824e5f637d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Radial.Runtime::Radial.Piece
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Radial.Scripts.Destruction.Piece
 --- !u!1001 &6085892422367762700
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -463,7 +462,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e43a78eb2051af94e84c17824e5f637d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Radial.Runtime::Radial.Piece
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Radial.Scripts.Destruction.Piece
 --- !u!1001 &7806448043079511191
 PrefabInstance:
   m_ObjectHideFlags: 0

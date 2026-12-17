@@ -78,9 +78,10 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4bb2cf120e340fb4a95efe8a6017cc9b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Radial.Runtime::Radial.RotatingCluster
-  angularSpeed: 45
-  phaseDegrees: 0
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Radial.Scripts.Obstacles.RotatingCluster
+  _body: {fileID: 3484536397971887313}
+  _angularSpeed: 45
+  _phaseDegrees: 0
 --- !u!1001 &2995027102247824497
 PrefabInstance:
   m_ObjectHideFlags: 0

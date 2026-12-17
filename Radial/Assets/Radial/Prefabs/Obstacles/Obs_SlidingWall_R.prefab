@@ -128,11 +128,12 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6465327b160c5014899b2acc588c9642, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Radial.Runtime::Radial.SlidingWall
-  side: 1
-  travel: 1.7
-  period: 3.2
-  phaseDegrees: 0
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Radial.Scripts.Obstacles.SlidingWall
+  _body: {fileID: 6151923067684876314}
+  _side: 1
+  _travel: 1.7
+  _period: 3.2
+  _phaseDegrees: 0
 --- !u!1 &4735714972530835720
 GameObject:
   m_ObjectHideFlags: 0

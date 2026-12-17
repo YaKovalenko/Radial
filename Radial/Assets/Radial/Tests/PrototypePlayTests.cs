@@ -1,6 +1,11 @@
+using Radial.Radial.Scripts.UI.Lose;
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
+using Radial.Radial.Scripts.Core;
+using Radial.Radial.Scripts.Destruction;
+using Radial.Radial.Scripts.Obstacles;
+using Radial.Radial.Scripts.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -11,16 +16,14 @@ using Zenject;
 
 namespace Radial.Tests
 {
-    /// <summary>End-to-end loop checks: start, lose, win, result decided once, Retry restoration, scene reopen.</summary>
     public class PrototypePlayTests : GameplaySceneFixture
     {
-        Button RetryButton => Object.FindFirstObjectByType<GameHud>().transform.Find("ResultPanel/RetryButton").GetComponent<Button>();
 
         [UnityTest]
         public IEnumerator FirstTouchStartsAttempt_AndDragsTheHole()
         {
             yield return LoadScene(acceptInput: true);
-            Tuning.dragSmoothing = 0f; // exact 1:1 check
+            Tuning.dragSmoothing = 0f;
             Vector3 balloonStart = Balloon.transform.position;
             yield return TwoFrames();
             Assert.AreEqual(GameState.Ready, Loop.State);
@@ -54,13 +57,12 @@ namespace Radial.Tests
             yield return LoadScene(start: true);
             int lostEvents = 0, wonEvents = 0;
             Loop.StateChanged += s => { if (s == GameState.Lost) lostEvents++; if (s == GameState.Won) wonEvents++; };
-            Vortex.MoveTo(new Vector3(4.2f, VortexView.Position.y, 0f)); // park the hole away from the path
+            Vortex.MoveTo(new Vector3(4.2f, VortexView.Position.y, 0f));
             yield return RunUntilFinished(15f, false);
             Assert.AreEqual(GameState.Lost, Loop.State);
             Assert.AreEqual(0f, Time.timeScale, "world freezes on defeat");
-            Assert.IsTrue(Object.FindFirstObjectByType<GameHud>().transform.Find("ResultPanel").gameObject.activeSelf);
+            Assert.IsTrue(Object.FindFirstObjectByType<LoseScreen>(FindObjectsInactive.Include).IsShown, "lose screen is shown");
 
-            // nothing can change a decided result: more frames, a Start command
             for (int i = 0; i < 10; i++) yield return null;
             Loop.StartAttempt();
             Assert.AreEqual(GameState.Lost, Loop.State);
@@ -81,7 +83,7 @@ namespace Radial.Tests
             float duration = Time.time - t0;
             for (int i = 0; i < 5; i++) yield return null;
             Assert.AreEqual(1, wonEvents, "Won reported once");
-            Debug.Log($"[Radial] Level completed in {duration:F1}s of game time, {Loop.Attempt.CapturedFragments} fragments captured");
+            Debug.Log($"[Radial] Level completed in {duration:F1}s of game time, {Loop.Attempt.CapturedCells} fragments captured");
             Assert.That(duration, Is.InRange(20f, 30f), "level should take 20-30 s");
         }
 
@@ -89,7 +91,7 @@ namespace Radial.Tests
         {
             public Dictionary<Fragment, (Vector3 pos, Quaternion rot, Vector3 scale)> fragments;
             public Dictionary<SwingingBlade, float> bladeAngles;
-            public Dictionary<Obstacle, Vector3> movers; // tilting frames and sliding walls: (position, angle)
+            public Dictionary<Obstacle, Vector3> movers;
             public Vector3 balloon, vortexOffset;
         }
 
@@ -123,8 +125,9 @@ namespace Radial.Tests
                 Assert.Less(Vector3.Distance(pos, now.fragments[f].pos), 0.01f, $"{when}: {f.name} position");
                 Assert.Less(Quaternion.Angle(rot, now.fragments[f].rot), 0.5f, $"{when}: {f.name} rotation");
                 Assert.Less(Vector3.Distance(scale, now.fragments[f].scale), 0.001f, $"{when}: {f.name} scale");
-                if (f.Body) Assert.IsTrue(f.Body.isKinematic, $"{when}: {f.name} back on its supports");
             }
+            foreach (var p in Level.Pieces)
+                if (p.IsLoose) Assert.IsTrue(p.Body.isKinematic && !p.IsReleased, $"{when}: {p.name} waits again");
             foreach (var kv in initial.bladeAngles)
                 Assert.AreEqual(kv.Value, now.bladeAngles[kv.Key], 0.01f, $"{when}: {kv.Key.name} initial phase");
             foreach (var kv in initial.movers)
@@ -138,7 +141,7 @@ namespace Radial.Tests
             Assert.Less(Vector3.Distance(initial.vortexOffset, now.vortexOffset), 0.01f, $"{when}: hole at start");
             Assert.AreEqual(GameState.Ready, Loop.State);
             Assert.AreEqual(0f, Loop.Attempt.Progress);
-            Assert.AreEqual(0, Loop.Attempt.CapturedFragments);
+            Assert.AreEqual(0, Loop.Attempt.CapturedCells);
             Assert.AreEqual(1f, Time.timeScale);
         }
 
@@ -152,7 +155,6 @@ namespace Radial.Tests
             for (int attempt = 0; attempt < 3; attempt++)
             {
                 Loop.StartAttempt();
-                // play honestly for a while (longer each time), then stop steering and crash
                 float t = 0f, playFor = 8f + attempt * 3f;
                 while (Loop.State == GameState.Playing && t < playFor) { BotStep(); t += Time.deltaTime; yield return null; }
                 Vortex.MoveTo(new Vector3(-4.2f, VortexView.Position.y, 0f));
@@ -163,7 +165,7 @@ namespace Radial.Tests
                 Assert.Greater(captured, 5, "fragments were destroyed during the attempt");
                 Debug.Log($"[Radial] attempt {Loop.Attempt.Number}: {captured} fragments destroyed, balloon y={Balloon.transform.position.y:F1}");
 
-                RetryButton.onClick.Invoke(); // through the UI, as the player does
+                Loop.Retry();
                 AssertSame(initial, $"after Retry #{attempt + 1}");
                 Assert.AreEqual(listeners, Loop.StateChangedListenerCount, "no duplicated subscriptions");
             }
@@ -174,7 +176,6 @@ namespace Radial.Tests
                 Assert.AreEqual(0, released);
             }
 
-            // the restarted attempt is fully playable to the finish
             Loop.StartAttempt();
             yield return RunUntilFinished(60f, true);
             Assert.AreEqual(GameState.Won, Loop.State, "level is winnable after several Retries");
@@ -188,9 +189,9 @@ namespace Radial.Tests
             Vortex.MoveTo(new Vector3(-4.2f, 9f, 0f));
             yield return null;
             Vortex.MoveTo(new Vector3(4.2f, 9f, 0f));
-            yield return null; // first bridge swallowed, animations running
+            yield return null;
             Loop.Retry();
-            for (int i = 0; i < 30; i++) yield return null; // longer than the swallow duration
+            for (int i = 0; i < 30; i++) yield return null;
             foreach (var f in Level.Fragments)
                 Assert.IsTrue(f.gameObject.activeSelf && !f.IsCaptured, $"{f.name}: old swallow did not touch the new attempt");
         }

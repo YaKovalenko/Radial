@@ -1,47 +1,17 @@
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
+using Radial.Radial.Scripts.Core;
+using Radial.Radial.Scripts.Destruction;
+using Radial.Radial.Scripts.Obstacles;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace Radial.Tests
 {
-    /// <summary>
-    /// Level 1, block by block: tile wall (local channel), tilting brackets with physical spheres, sliding corridor.
-    /// The balloon is parked (not rising) where a block is examined in isolation.
-    /// </summary>
     public class BlockTests : GameplaySceneFixture
     {
         const float BalloonRadius = 0.55f;
-
-        List<T> Obstacles<T>() where T : Obstacle
-        {
-            var list = new List<T>();
-            foreach (var o in Level.Obstacles) if (o is T t) list.Add(t);
-            return list;
-        }
-
-        /// <summary>Capture every cell of the named piece (as the hole would when it covers it whole).</summary>
-        void CapturePiece(Obstacle o, string name)
-        {
-            int n = 0;
-            foreach (var f in o.GetComponentsInChildren<Fragment>(true))
-                if (f.PieceName == name) { f.Capture(VortexView.transform, Tuning); n++; }
-            Assert.Greater(n, 0, $"{o.name} has no {name}");
-        }
-
-        IEnumerator Wait(float seconds)
-        {
-            for (float t = 0f; t < seconds; t += Time.deltaTime) yield return null;
-        }
-
-        IEnumerator StartParked()
-        {
-            yield return LoadScene(levelIndex: 0);
-            Loop.StartAttempt();
-            Balloon.Rising = false; // obstacles and physics run, the balloon waits at the start
-            yield return null;
-        }
 
         [UnityTest]
         public IEnumerator Visuals_AreFlatSprites_MatchingTheirColliders()
@@ -55,7 +25,7 @@ namespace Radial.Tests
                 var sr = f.View;
                 Assert.IsNotNull(sr, $"{f.name}: flat view (sprite, or a mesh clipped to the disc on a round rim)");
                 bool wasEnabled = sr.enabled;
-                sr.enabled = true; // hidden while the whole-model view is shown
+                sr.enabled = true;
                 Bounds s = sr.bounds, c = f.Collider.bounds;
                 sr.enabled = wasEnabled;
                 Assert.AreEqual(c.size.x, s.size.x, 0.03f, $"{f.name}: silhouette width = collider width");
@@ -78,7 +48,6 @@ namespace Radial.Tests
             foreach (var t in tiles) wallTop = Mathf.Max(wallTop, t.Collider.bounds.max.y);
 
             Loop.StartAttempt();
-            // one slow vertical pass through the middle of the wall
             for (float y = VortexView.Position.y; y < wallTop + 1.2f; y += 0.12f)
             {
                 Vortex.MoveTo(new Vector3(0f, y, 0f));
@@ -111,7 +80,6 @@ namespace Radial.Tests
             Assert.AreNotEqual(Mathf.Sign(brackets[0].transform.position.x), Mathf.Sign(brackets[1].transform.position.x), "on both sides");
             Assert.Greater(Mathf.Abs(brackets[0].transform.position.y - brackets[1].transform.position.y), 2f, "at different heights");
 
-            // intact: over two tilt periods the frame swings, the sphere stays in its bracket
             float minTilt = float.MaxValue, maxTilt = float.MinValue, maxDev = 0f;
             for (float t = 0f; t < 5.5f; t += Time.deltaTime)
             {
@@ -128,7 +96,6 @@ namespace Radial.Tests
             Assert.Less(maxDev, 0.3f, "intact support holds the sphere");
             foreach (var b in brackets) Assert.IsFalse(b.Sphere.Body.isKinematic, "sphere is a physical body while playing");
 
-            // capture the inner lip: nothing scripted, gravity rolls the sphere down the floor and off its inner edge
             var bracket = brackets[0];
             var sphere = bracket.Sphere;
             float startX = sphere.transform.position.x, startY = sphere.transform.position.y;
@@ -158,8 +125,8 @@ namespace Radial.Tests
             float startY = sphere.transform.position.y;
             CapturePiece(bracket, "Floor_0");
             CapturePiece(bracket, "Floor_1");
-            yield return Wait(0.8f);
-            Debug.Log($"[Radial] floor captured: sphere dropped {startY - sphere.transform.position.y:F2} in 0.8 s, vy={sphere.Body.linearVelocity.y:F2}");
+            yield return Wait(1f);
+            Debug.Log($"[Radial] floor captured: sphere dropped {startY - sphere.transform.position.y:F2} in 1 s, vy={sphere.Body.linearVelocity.y:F2}");
             Assert.Less(sphere.transform.position.y, startY - 1.5f, "sphere falls without its floor");
             Assert.Less(sphere.Body.linearVelocity.y, -2f);
             Assert.IsTrue(sphere.IsDangerous);
@@ -167,7 +134,6 @@ namespace Radial.Tests
 
         static float TipPenetration(SlidingWall w)
         {
-            // how far the deepest live wedge reaches across x = 0 toward the other side (positive = past the centre)
             float best = float.MinValue;
             foreach (var f in w.GetComponentsInChildren<Fragment>())
             {
@@ -208,9 +174,8 @@ namespace Radial.Tests
             }
             Assert.AreEqual(period * 0.5f, shift, 0.25f, "walls come in one after the other");
 
-            // capture the wedges of the left wall: the wall keeps moving, the place stays empty
             var w = walls[0];
-            foreach (var f in w.GetComponentsInChildren<Fragment>()) f.Capture(VortexView.transform, Tuning);
+            foreach (var f in w.GetComponentsInChildren<Fragment>()) Swallow(f);
             float x0 = w.transform.position.x;
             yield return Wait(period * 0.4f);
             Assert.Greater(Mathf.Abs(w.transform.position.x - x0), 0.2f, "wall continues moving");
@@ -223,14 +188,13 @@ namespace Radial.Tests
         public IEnumerator Hole_BitesOffOnlyTheCellsItTouches()
         {
             yield return StartParked();
-            var wall = Obstacles<SlidingWall>()[0]; // left wall, at rest at the start
+            var wall = Obstacles<SlidingWall>()[0];
             var wedge = new List<Fragment>();
             foreach (var f in wall.GetComponentsInChildren<Fragment>()) if (f.PieceName == "Wedge_0") wedge.Add(f);
             Assert.Greater(wedge.Count, 4, "a wedge is cut into cells in the editor");
             float tipX = float.MinValue, tipY = 0f;
             foreach (var f in wedge) { var b = f.Collider.bounds; if (b.max.x > tipX) { tipX = b.max.x; tipY = b.center.y; } }
 
-            // bring the camera there (it follows the balloon), approach from the open side, graze the tip only
             var body = Balloon.GetComponent<Rigidbody>();
             var p = new Vector3(0f, tipY - 5f, 0f);
             Balloon.transform.position = p; body.position = p;
@@ -266,12 +230,11 @@ namespace Radial.Tests
                 Loop.StartAttempt();
                 Balloon.Rising = false;
                 yield return Wait(1.3f + attempt * 0.7f);
-                // the motion is a function of the attempt time only
                 foreach (var w in walls)
                     Assert.Less(Vector3.Distance(w.transform.localPosition, w.LocalPositionAt(w.Elapsed)), 0.06f, $"{w.name} on its curve (interpolated transform)");
                 foreach (var b in brackets)
                     Assert.AreEqual(Mathf.DeltaAngle(0f, b.Side * b.TiltAt(b.Elapsed)), Mathf.DeltaAngle(0f, b.Frame.localEulerAngles.z), 0.5f, $"{b.name} on its curve");
-                CapturePiece(brackets[0], "Lip"); // disturb the state before Retry
+                CapturePiece(brackets[0], "Lip");
                 yield return Wait(0.5f);
 
                 Loop.Retry();

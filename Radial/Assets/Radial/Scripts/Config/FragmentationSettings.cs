@@ -1,13 +1,10 @@
+using Radial.Radial.Scripts.StaticData;
 using UnityEngine;
 
-namespace Radial
+namespace Radial.Radial.Scripts.Config
 {
-    /// <summary>
-    /// How the editor cuts obstacle pieces into prepared cells (Radial/Build Prototype reads it; rebuild after changing).
-    /// Smaller cells = finer bites and a smoother stepped edge, but more colliders in the scene.
-    /// </summary>
     [CreateAssetMenu(menuName = "Radial/Fragmentation Settings", fileName = "FragmentationSettings")]
-    public class FragmentationSettings : ScriptableObject
+    public class FragmentationSettings : StaticDataObject
     {
         [Tooltip("Cells per side of a large square tile (6 = 6x6 cells).")]
         [Range(2, 12)] public int tileGrid = 6;

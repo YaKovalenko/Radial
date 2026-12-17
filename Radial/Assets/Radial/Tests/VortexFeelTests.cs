@@ -1,6 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
+using Radial.Radial.Scripts.Core;
+using Radial.Radial.Scripts.Destruction;
+using Radial.Radial.Scripts.Vortex;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -9,7 +12,6 @@ using UnityEngine.TestTools;
 
 namespace Radial.Tests
 {
-    /// <summary>Drag feel, swept capture, swallow animation, pass-through and mass-capture cost.</summary>
     public class VortexFeelTests : GameplaySceneFixture
     {
         Camera _cam;
@@ -38,8 +40,6 @@ namespace Radial.Tests
             InputSystem.QueueStateEvent(m, st);
         }
 
-        // ---------------- control ----------------
-
         [UnityTest]
         public IEnumerator Control_SlowSmallCorrections_DirectionChange_ReleaseAndRetouch()
         {
@@ -51,13 +51,12 @@ namespace Radial.Tests
             {
                 float wpp = WorldPerPixel();
                 Vector3 start = HoleOffset();
-                // first touch far from the hole: starts the attempt, the hole does not jump to the finger
                 Vector2 p = new Vector2(Screen.width * 0.8f, Screen.height * 0.3f);
                 MouseAt(m, p, true); yield return TwoFrames();
                 Assert.AreEqual(GameState.Playing, Loop.State);
                 Assert.Less(Vector3.Distance(start, HoleOffset()), 0.001f, "no jump on press");
 
-                for (int i = 0; i < 20; i++) // slow lead, 4 px per step
+                for (int i = 0; i < 20; i++)
                 {
                     Vector3 before = HoleOffset();
                     p.x -= 4f; MouseAt(m, p, true); yield return TwoFrames();
@@ -104,8 +103,8 @@ namespace Radial.Tests
         [UnityTest]
         public IEnumerator Control_PredictionLeadsAMovingFinger_AndVanishesWhenItStops()
         {
-            yield return Load(true, true); // attempt already running: the touch is a pure drag
-            Tuning.dragPrediction = 0.024f; // shipped value
+            yield return Load(true, true);
+            Tuning.dragPrediction = 0.024f;
             var m = InputSystem.AddDevice<Mouse>();
             m.MakeCurrent();
             try
@@ -113,16 +112,15 @@ namespace Radial.Tests
                 float wpp = WorldPerPixel();
                 Vector2 p = new Vector2(Screen.width * 0.3f, Screen.height * 0.4f);
                 MouseAt(m, p, true); yield return TwoFrames();
-                yield return TwoFrames(); yield return TwoFrames(); // drag from a settled state
+                yield return TwoFrames(); yield return TwoFrames();
                 float x0 = HoleOffset().x;
-                const float step = 3f; // 72 px in total: stays inside the horizontal limit even in a small batch-mode window
+                const float step = 3f;
                 float moved = 0f, maxLeadPx = float.MinValue;
                 for (int i = 0; i < 24; i++)
                 {
                     p.x += step; moved += step;
                     MouseAt(m, p, true);
                     yield return null;
-                    // read here: the last applied frame has consumed the finger up to the previous step
                     float holePx = (HoleOffset().x - x0) / wpp;
                     if (i > 4) maxLeadPx = Mathf.Max(maxLeadPx, holePx - (moved - step));
                 }
@@ -152,7 +150,6 @@ namespace Radial.Tests
                 p.x += 120f; MouseAt(m, p, true); yield return TwoFrames();
                 float firstFrame = (HoleOffset().x - x0) / (120f * wpp);
                 Assert.AreEqual(1f, firstFrame, 0.01f, "shipped tuning: full movement in the same frame");
-                // sensitivity edited at runtime (as in the Inspector) applies to the next movement, without a jump
                 Tuning.dragSensitivity = 1.5f;
                 yield return TwoFrames();
                 float x1 = HoleOffset().x;
@@ -191,8 +188,6 @@ namespace Radial.Tests
             finally { InputSystem.RemoveDevice(ts); }
         }
 
-        // ---------------- capture ----------------
-
         List<Fragment> FirstBridgeTiles()
         {
             var list = new List<Fragment>();
@@ -212,7 +207,7 @@ namespace Radial.Tests
             var b = new Vector3(4.2f, 9.6f, 0f);
             Vortex.MoveTo(a);
             yield return null;
-            Vortex.MoveTo(b); // ~8.4 units in a single frame
+            Vortex.MoveTo(b);
             yield return null;
             var (taken, expected) = CaptureGeometry.AssertChannel(cells, before, new[] { a, b }, Tuning.captureRadius);
             Debug.Log($"[Radial] one-frame swipe of 8.4 units: {taken} cells taken ({expected} within the rim along the path)");
@@ -227,7 +222,6 @@ namespace Radial.Tests
             var before = CaptureGeometry.BoundsOf(cells);
             var path = new List<Vector3>();
             for (float y = 6.0f; y <= 11.0f; y += 0.05f) { var p = new Vector3(-1.3f, y, 0f); path.Add(p); Vortex.MoveTo(p); yield return null; }
-            // sharp turn: one fast diagonal cross swipe back through the wall
             var c = new Vector3(3.4f, 7.2f, 0f);
             path.Add(c);
             Vortex.MoveTo(c);
@@ -278,17 +272,15 @@ namespace Radial.Tests
                 var col = go.GetComponent<Collider>();
                 go.transform.position = new Vector3(5f, 0f, 0f);
                 Physics.SyncTransforms();
-                Assert.IsTrue(AbsorptionSystem.SweptHit(Vector3.zero, Vector3.zero, new Vector3(-5f, 0f, 0f), new Vector3(5f, 0f, 0f), col, 1f),
+                Assert.IsTrue(SweepTest.Hit(Vector3.zero, Vector3.zero, new Vector3(-5f, 0f, 0f), new Vector3(5f, 0f, 0f), col, 1f),
                     "a fast obstacle passing through a still hole is captured");
-                Assert.IsFalse(AbsorptionSystem.SweptHit(Vector3.zero, Vector3.zero, new Vector3(5f, 0f, 0f), new Vector3(5f, 0f, 0f), col, 1f));
-                Assert.IsFalse(AbsorptionSystem.SweptHit(new Vector3(-5f, 2f, 0f), new Vector3(5f, 2f, 0f), new Vector3(-5f, 0f, 0f), new Vector3(5f, 0f, 0f), col, 1f),
+                Assert.IsFalse(SweepTest.Hit(Vector3.zero, Vector3.zero, new Vector3(5f, 0f, 0f), new Vector3(5f, 0f, 0f), col, 1f));
+                Assert.IsFalse(SweepTest.Hit(new Vector3(-5f, 2f, 0f), new Vector3(5f, 2f, 0f), new Vector3(-5f, 0f, 0f), new Vector3(5f, 0f, 0f), col, 1f),
                     "co-moving hole does not over-capture");
-                Assert.IsTrue(AbsorptionSystem.SweptHit(new Vector3(-5f, 0.5f, 0f), new Vector3(5f, 0.5f, 0f), new Vector3(5f, 0f, 0f), new Vector3(5f, 0f, 0f), col, 1f));
+                Assert.IsTrue(SweepTest.Hit(new Vector3(-5f, 0.5f, 0f), new Vector3(5f, 0.5f, 0f), new Vector3(5f, 0f, 0f), new Vector3(5f, 0f, 0f), col, 1f));
             }
             finally { Object.DestroyImmediate(go); }
         }
-
-        // ---------------- animation ----------------
 
         [UnityTest]
         public IEnumerator Swallow_FollowsFastHole_DurationFromInspector()
@@ -303,14 +295,14 @@ namespace Radial.Tests
             var tile = cells.Find(t => t.IsCaptured);
             Assert.IsNotNull(tile);
             float progress = tile.SwallowProgress;
-            tile.Capture(VortexView.transform, Tuning); // re-intersecting a taken cell must not restart it
+            Swallow(tile);
             Assert.AreEqual(progress, tile.SwallowProgress);
             Assert.IsFalse(tile.Collider.enabled, "harmless from the capture frame");
             float secs = 0f, maxDist = 0f;
             Vector3 hole = VortexView.Position;
             while (tile.gameObject.activeSelf && secs < 2f)
             {
-                hole += new Vector3(27f * Mathf.Max(Time.deltaTime, 1f / 120f), 0f, 0f); // ~27 units/s swipe
+                hole += new Vector3(27f * Mathf.Max(Time.deltaTime, 1f / 120f), 0f, 0f);
                 if (hole.x > 4f) hole.x = -4f;
                 Vortex.MoveTo(hole);
                 yield return null;
@@ -324,8 +316,6 @@ namespace Radial.Tests
             Assert.That(secs, Is.InRange(Tuning.swallowDuration - 0.05f, Tuning.swallowDuration + 0.05f), "duration from the tuning asset");
             Assert.Less(maxDist, Tuning.captureRadius + 0.6f, "stays with the hole while it moves fast");
         }
-
-        // ---------------- balloon vs fragments ----------------
 
         [UnityTest]
         public IEnumerator Balloon_PassesThroughVisibleCapturedPieces_ButIntactPieceStillKills()
@@ -352,8 +342,6 @@ namespace Radial.Tests
         static bool Overlaps2D(Bounds a, Bounds b) =>
             Mathf.Abs(a.center.x - b.center.x) <= a.extents.x + b.extents.x && Mathf.Abs(a.center.y - b.center.y) <= a.extents.y + b.extents.y;
 
-        // ---------------- perf ----------------
-
         [UnityTest]
         public IEnumerator Perf_MassCapture_FrameTimeAndGC()
         {
@@ -373,7 +361,6 @@ namespace Radial.Tests
             Vortex.MoveTo(new Vector3(-4.2f, 11.7f, 0f));
             yield return null;
             Vortex.MoveTo(new Vector3(4.2f, 9f, 0f));
-            // the capture pass itself, measured exactly on this thread (the frame counter below also sees the editor)
             long before = System.GC.GetAllocatedBytesForCurrentThread();
             int burst = Absorption.Capture();
             Absorption.StorePositions();

@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Radial/Scenes/Bootstrap.unity
+    guid: 23e131087f0f8fe4bb47de1cfadce485
+  - enabled: 1
     path: Assets/Radial/Scenes/Radial_Prototype.unity
     guid: 81cc880a7597d3d44bb3dc92feaaf129
   m_configObjects:

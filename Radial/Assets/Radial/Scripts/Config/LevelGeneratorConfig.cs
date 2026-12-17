@@ -1,20 +1,12 @@
+using Radial.Radial.Scripts.StaticData;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Radial
+namespace Radial.Radial.Scripts.Config
 {
-    /// <summary>A difficulty pattern, e.g. Easy → Medium → Easy. Each slot is filled with a random block of that category.</summary>
-    [Serializable]
-    public class LevelTemplate
-    {
-        public string name;
-        public List<BlockCategory> slots = new List<BlockCategory>();
-    }
-
-    /// <summary>Settings of generated levels, which follow the static ones.</summary>
     [CreateAssetMenu(menuName = "Radial/Level Generator Config", fileName = "LevelGeneratorConfig")]
-    public class LevelGeneratorConfig : ScriptableObject
+    public class LevelGeneratorConfig : StaticDataObject
     {
         public BlockLibrary library;
         public List<LevelTemplate> templates = new List<LevelTemplate>();

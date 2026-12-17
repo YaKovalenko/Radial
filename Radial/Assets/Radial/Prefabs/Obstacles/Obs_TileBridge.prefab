@@ -61,7 +61,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 25035961ead00cd49a5430b23656912f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Radial.Runtime::Radial.Obstacle
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Radial.Scripts.Obstacles.Obstacle
 --- !u!1001 &949546784585864302
 PrefabInstance:
   m_ObjectHideFlags: 0

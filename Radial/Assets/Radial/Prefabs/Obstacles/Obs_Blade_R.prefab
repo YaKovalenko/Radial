@@ -77,12 +77,13 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 89b8012c9bee1f34b93d616ea85626fa, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Radial.Runtime::Radial.SwingingBlade
-  centreAngle: 45
-  amplitude: 45
-  period: 3
-  phaseDegrees: 0
-  side: -1
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Radial.Scripts.Obstacles.SwingingBlade
+  _body: {fileID: 209321710934652820}
+  _centreAngle: 45
+  _amplitude: 45
+  _period: 3
+  _phaseDegrees: 0
+  _side: -1
 --- !u!1 &5428855312142541868
 GameObject:
   m_ObjectHideFlags: 0

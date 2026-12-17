@@ -1,24 +1,37 @@
-using UnityEngine;
+using System;
+using Radial.Radial.Scripts.Core;
+using Radial.Radial.Scripts.Destruction;
+using Radial.Radial.Scripts.Infrastructure.Services.Updater;
 using Zenject;
 
-namespace Radial
+namespace Radial.Radial.Scripts.Infrastructure
 {
-    /// <summary>Single entry point of the gameplay scene: runs after all bindings and injections are done.</summary>
-    public class GameplayBootstrapper : IInitializable
+    public class GameplayBootstrapper : IInitializable, IDisposable
     {
-        readonly GameLoop _gameLoop;
+        private readonly GameLoop _gameLoop;
+        private readonly SwallowAnimator _swallow;
+        private readonly IJuggler _juggler;
 
-        public GameplayBootstrapper(GameLoop gameLoop) => _gameLoop = gameLoop;
+        public GameplayBootstrapper(GameLoop gameLoop, SwallowAnimator swallow, IJuggler juggler)
+        {
+            _gameLoop = gameLoop;
+            _swallow = swallow;
+            _juggler = juggler;
+        }
 
         public void Initialize()
         {
-            // Mobile players default to 30 fps: up to 33 ms between the finger and the hole. Run at the display rate.
-            Application.targetFrameRate = TargetFrameRate();
-            QualitySettings.maxQueuedFrames = 1; // the CPU may not run ahead of the GPU: the frame shows the latest touch
             _gameLoop.Initialize();
+            _juggler.AddUpdateHandler(_gameLoop);
+            _juggler.AddUpdateHandler(_swallow);
+            _juggler.AddLateUpdateHandler(_gameLoop);
         }
 
-        public static int TargetFrameRate() =>
-            Mathf.Max(60, Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value));
+        public void Dispose()
+        {
+            _juggler.RemoveUpdateHandler(_gameLoop);
+            _juggler.RemoveUpdateHandler(_swallow);
+            _juggler.RemoveLateUpdateHandler(_gameLoop);
+        }
     }
 }

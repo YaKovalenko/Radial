@@ -1,12 +1,13 @@
+using Radial.Radial.Scripts.StaticData;
 using System;
 using System.Collections.Generic;
+using Radial.Radial.Scripts.Levels;
 using UnityEngine;
 
-namespace Radial
+namespace Radial.Radial.Scripts.Config
 {
-    /// <summary>A static level: ordered block prefabs with the empty space before each one.</summary>
     [CreateAssetMenu(menuName = "Radial/Level Layout", fileName = "LevelLayout")]
-    public class LevelLayout : ScriptableObject
+    public class LevelLayout : StaticDataObject
     {
         [Serializable]
         public class Entry

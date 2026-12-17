@@ -1,11 +1,11 @@
+using Radial.Radial.Scripts.StaticData;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Radial
+namespace Radial.Radial.Scripts.Config
 {
-    /// <summary>Ordered list of levels played one after another.</summary>
     [CreateAssetMenu(menuName = "Radial/Level Sequence", fileName = "LevelSequence")]
-    public class LevelSequence : ScriptableObject
+    public class LevelSequence : StaticDataObject
     {
         public List<LevelLayout> levels = new List<LevelLayout>();
     }
