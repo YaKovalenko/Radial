@@ -30,7 +30,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5655451610389810835}
+  - {fileID: 1638728546863907867}
   - {fileID: 8143780605465403241}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -47,69 +47,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Radial.Runtime::Radial.Block
   length: 4
---- !u!1001 &175003171233964039
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 5957846851450654844}
-    m_Modifications:
-    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8065244190035299105, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-      propertyPath: m_Name
-      value: Obs_BallCup_L
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
---- !u!4 &5655451610389810835 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
-  m_PrefabInstance: {fileID: 175003171233964039}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &6533704757756308111
+--- !u!1001 &2968427749570902765
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -169,5 +107,67 @@ PrefabInstance:
 --- !u!4 &8143780605465403241 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3146015630002697702, guid: 8cd5ebbb916fb5749861759a853d0eec, type: 3}
+  m_PrefabInstance: {fileID: 2968427749570902765}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &6533704757756308111
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 5957846851450654844}
+    m_Modifications:
+    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8065244190035299105, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+      propertyPath: m_Name
+      value: Obs_BallCup_L
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
+--- !u!4 &1638728546863907867 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5481319668113583764, guid: 8049f78d78a77bc419d23bf01e654711, type: 3}
   m_PrefabInstance: {fileID: 6533704757756308111}
   m_PrefabAsset: {fileID: 0}

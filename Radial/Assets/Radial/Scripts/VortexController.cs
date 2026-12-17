@@ -19,6 +19,10 @@ namespace Radial
         Vector3 _offset, _targetOffset;
         bool _dragging;
         Vector3 _lastPoint; // camera-relative finger position on the previous frame
+        Vector3 _fingerVelocity; // camera-relative, units per second, lightly filtered
+
+        /// <summary>Upper bound of the predicted lead, world units: a fling never throws the hole far ahead of the finger.</summary>
+        const float MaxLead = 0.9f;
 
         public VortexController(GameplayTuning tuning, Camera camera, VortexView view)
         {
@@ -44,17 +48,20 @@ namespace Radial
 
         public void HandleInput(PointerSample sample)
         {
-            if (!AcceptInput || !sample.IsDown) { _dragging = false; return; }
+            if (!AcceptInput || !sample.IsDown) { _dragging = false; _fingerVelocity = Vector3.zero; return; }
             if (!TryScreenToPlane(sample.ScreenPosition, out var world)) return;
             Vector3 point = world - CameraAnchor();
             if (sample.Phase == PointerPhase.Began || !_dragging)
             {
                 _dragging = true;
                 _lastPoint = point;
+                _fingerVelocity = Vector3.zero;
                 return;
             }
             // incremental: at the edge the excess is dropped, so reversing direction responds immediately
             _targetOffset = Clamp(_targetOffset + (point - _lastPoint) * _tuning.dragSensitivity);
+            float dt = Time.unscaledDeltaTime;
+            if (dt > 0f) _fingerVelocity = Vector3.Lerp(_fingerVelocity, (point - _lastPoint) / dt, 0.7f);
             _lastPoint = point;
         }
 
@@ -63,7 +70,17 @@ namespace Radial
         {
             float s = _tuning.dragSmoothing;
             _offset = s > 0f ? Vector3.Lerp(_offset, _targetOffset, 1f - Mathf.Exp(-deltaTime / s)) : _targetOffset;
-            _view.SetPosition(CameraAnchor() + _offset);
+            _view.SetPosition(CameraAnchor() + Clamp(_offset + Lead()));
+        }
+
+        /// <summary>
+        /// Prediction of where the finger is by the time this frame reaches the screen. Only shifts what is shown and
+        /// captured this frame; the drag itself stays exact, and a stopped finger leaves no lead.
+        /// </summary>
+        Vector3 Lead()
+        {
+            if (!_dragging || _tuning.dragPrediction <= 0f) return Vector3.zero;
+            return Vector3.ClampMagnitude(_fingerVelocity * (_tuning.dragPrediction * _tuning.dragSensitivity), MaxLead);
         }
 
         /// <summary>Immediately place the hole at a world point on the gameplay plane (clamped, no smoothing).</summary>

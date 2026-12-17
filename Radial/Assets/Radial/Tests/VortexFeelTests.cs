@@ -102,10 +102,45 @@ namespace Radial.Tests
         }
 
         [UnityTest]
+        public IEnumerator Control_PredictionLeadsAMovingFinger_AndVanishesWhenItStops()
+        {
+            yield return Load(true, true); // attempt already running: the touch is a pure drag
+            Tuning.dragPrediction = 0.024f; // shipped value
+            var m = InputSystem.AddDevice<Mouse>();
+            m.MakeCurrent();
+            try
+            {
+                float wpp = WorldPerPixel();
+                Vector2 p = new Vector2(Screen.width * 0.3f, Screen.height * 0.4f);
+                MouseAt(m, p, true); yield return TwoFrames();
+                yield return TwoFrames(); yield return TwoFrames(); // drag from a settled state
+                float x0 = HoleOffset().x;
+                const float step = 3f; // 72 px in total: stays inside the horizontal limit even in a small batch-mode window
+                float moved = 0f, maxLeadPx = float.MinValue;
+                for (int i = 0; i < 24; i++)
+                {
+                    p.x += step; moved += step;
+                    MouseAt(m, p, true);
+                    yield return null;
+                    // read here: the last applied frame has consumed the finger up to the previous step
+                    float holePx = (HoleOffset().x - x0) / wpp;
+                    if (i > 4) maxLeadPx = Mathf.Max(maxLeadPx, holePx - (moved - step));
+                }
+                for (int k = 0; k < 6; k++) yield return null;
+                float restPx = (HoleOffset().x - x0) / wpp;
+                Debug.Log($"[Radial] prediction {Tuning.dragPrediction * 1000f:F0} ms: hole ahead of the finger by up to {maxLeadPx:F1} px while moving {step} px/frame; after stop {restPx - moved:F2} px");
+                Assert.Greater(maxLeadPx, 1f, "hole runs slightly ahead of a moving finger");
+                Assert.AreEqual(moved, restPx, 0.5f, "stopped finger: hole exactly under it, no overshoot left");
+                MouseAt(m, p, false); yield return TwoFrames();
+            }
+            finally { InputSystem.RemoveDevice(m); }
+        }
+
+        [UnityTest]
         public IEnumerator Control_InspectorSensitivityAndSmoothingApply()
         {
             yield return Load(true, false);
-            Assert.Greater(Tuning.dragSmoothing, 0f, "scene ships with light smoothing");
+            Assert.AreEqual(0f, Tuning.dragSmoothing, "scene ships without smoothing: the hole is under the finger");
             var m = InputSystem.AddDevice<Mouse>();
             m.MakeCurrent();
             try
@@ -116,16 +151,8 @@ namespace Radial.Tests
                 float x0 = HoleOffset().x;
                 p.x += 120f; MouseAt(m, p, true); yield return TwoFrames();
                 float firstFrame = (HoleOffset().x - x0) / (120f * wpp);
-                float el = 0f;
-                while (el < 0.1f) { yield return null; el += Time.deltaTime; }
-                float after100ms = (HoleOffset().x - x0) / (120f * wpp);
-                Debug.Log($"[Radial] smoothing {Tuning.dragSmoothing * 1000f:F0} ms: first frame {firstFrame:P0}, after 100 ms {after100ms:P0}");
-                Assert.Greater(firstFrame, 0.1f, "noticeable response in the first rendered frame");
-                Assert.Greater(after100ms, 0.97f, "caught up within 100 ms");
-
+                Assert.AreEqual(1f, firstFrame, 0.01f, "shipped tuning: full movement in the same frame");
                 // sensitivity edited at runtime (as in the Inspector) applies to the next movement, without a jump
-                Tuning.dragSmoothing = 0f;
-                yield return TwoFrames(); // let the smoothed position settle exactly on the target
                 Tuning.dragSensitivity = 1.5f;
                 yield return TwoFrames();
                 float x1 = HoleOffset().x;
@@ -284,7 +311,7 @@ namespace Radial.Tests
                 Vortex.MoveTo(Balloon.transform.position + new Vector3(0f, 0.4f, 0f));
                 yield return null;
                 foreach (var f in Level.Fragments)
-                    if (f.IsCaptured && f.gameObject.activeSelf && f.GetComponent<Renderer>().bounds.Intersects(balloonCol.bounds)) { overlapFrames++; break; }
+                    if (f.IsCaptured && f.gameObject.activeSelf && f.GetComponentInChildren<SpriteRenderer>().bounds.Intersects(balloonCol.bounds)) { overlapFrames++; break; }
             }
             Debug.Log($"[Radial] balloon overlapped still-visible swallowed pieces on {overlapFrames} frames, state {Loop.State}");
             Assert.AreEqual(GameState.Playing, Loop.State, "captured pieces never kill");

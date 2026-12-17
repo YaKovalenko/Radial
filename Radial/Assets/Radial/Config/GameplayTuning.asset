@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Radial.Runtime::Radial.GameplayTuning
   riseSpeed: 2.1
   dragSensitivity: 1
-  dragSmoothing: 0.025
+  dragSmoothing: 0
+  dragPrediction: 0.024
   horizontalLimit: 4.2
   verticalMargin: 0.8
   captureRadius: 1.05

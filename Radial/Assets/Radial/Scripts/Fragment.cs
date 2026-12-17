@@ -20,6 +20,11 @@ namespace Radial
         Quaternion _localRot;
         bool _initialKinematic;
         bool _initialized;
+        SpriteRenderer _view; // flat front view; follows the transform, the collider stays the source of truth
+        int _viewOrder;
+
+        /// <summary>Swallowed pieces are drawn over the hole so they stay readable while they are pulled in.</summary>
+        public const int CapturedSortingOrder = 30;
 
         Transform _target;
         GameplayTuning _tuning;
@@ -39,6 +44,8 @@ namespace Radial
             _localRot = transform.localRotation;
             _localScale = transform.localScale;
             if (Body) _initialKinematic = Body.isKinematic;
+            _view = GetComponentInChildren<SpriteRenderer>(true);
+            if (_view) _viewOrder = _view.sortingOrder;
             PrevPosition = transform.position;
         }
 
@@ -55,6 +62,7 @@ namespace Radial
                 Body.isKinematic = true;
                 Body.interpolation = RigidbodyInterpolation.None;
             }
+            if (_view) _view.sortingOrder = CapturedSortingOrder;
             _target = hole;
             _tuning = tuning;
             _offset = transform.position - hole.position;
@@ -90,6 +98,7 @@ namespace Radial
             transform.localScale = _localScale;
             PrevPosition = transform.position;
             Collider.enabled = true;
+            if (_view) _view.sortingOrder = _viewOrder;
             if (Body)
             {
                 Body.isKinematic = false; // velocities can only be written on dynamic bodies

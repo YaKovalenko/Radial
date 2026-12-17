@@ -79,16 +79,16 @@ namespace Radial.Tests
 
 namespace Radial.Tests
 {
-    /// <summary>The wide vault of level 1: plugs hold the balls; once the plugs are eaten the balls roll through the opening.</summary>
+    /// <summary>The wide vault of level 2: plugs hold the balls; once the plugs are eaten the balls roll through the opening.</summary>
     public class BallVaultTests : GameplaySceneFixture
     {
         [UnityTest]
         public IEnumerator VaultBalls_RollIntoThePathWhenPlugsAreEaten()
         {
-            yield return LoadScene(levelIndex: 0);
+            yield return LoadScene(levelIndex: 1); // level 2 ends with the ball vault
             BallContainer vault = null;
             foreach (var o in Level.Obstacles) if (o is BallContainer c) vault = c;
-            Assert.IsNotNull(vault, "level 1 ends with the ball vault");
+            Assert.IsNotNull(vault, "level 2 ends with the ball vault");
 
             Loop.StartAttempt();
             for (float t = 0f; t < 1.5f; t += Time.deltaTime) yield return null; // balls settle against the plugs

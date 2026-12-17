@@ -49,6 +49,9 @@ namespace Radial.EditorTools
             var mSky = Unlit("M_Sky", Tex(Art + "/Environment/dusk_sky_9x16.png"));
             var spriteMat = AssetDatabase.LoadAssetAtPath<Material>(
                 "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat");
+            s_spriteMat = spriteMat;
+            s_square = FlatSprite("flat_square", false);
+            s_circle = FlatSprite("flat_circle", true);
 
             // ---------- fragments (prebuilt, shared mesh + material) ----------
             var fTile = FragmentPrefab("Frag_Tile", PrimitiveType.Cube, new Vector3(0.92f, 0.92f, 0.92f), mTile, false);
@@ -71,6 +74,10 @@ namespace Radial.EditorTools
             var oSpinner = Spinner(fBeam, fTile);
             var oTeethL = WallTeeth("Obs_WallTeeth_L", -1, fWedge, mWall);
             var oTeethR = WallTeeth("Obs_WallTeeth_R", +1, fWedge, mWall);
+            var oBracketL = Bracket("Obs_TiltBracket_L", -1, fBeam, fSphere);
+            var oBracketR = Bracket("Obs_TiltBracket_R", +1, fBeam, fSphere);
+            var oSlideL = SlidingTeethWall("Obs_SlidingWall_L", -1, fWedge, mWall, new[] { 2f, 7f });
+            var oSlideR = SlidingTeethWall("Obs_SlidingWall_R", +1, fWedge, mWall, new[] { 4.5f, 9.5f });
 
             // ---------- blocks ----------
             var bBridge = BlockPrefab("Block_TileBridge", 6f, root =>
@@ -102,6 +109,18 @@ namespace Radial.EditorTools
                 SpinnerInstance(oSpinner, root, new Vector3(0f, 2.5f, 0f), 50f, 0f);
                 SpinnerInstance(oSpinner, root, new Vector3(0f, 7.5f, 0f), -50f, 90f);
             });
+            // brackets on both sides at different heights, opening away from the path, the bearing lip toward it
+            var bBrackets = BlockPrefab("Block_TiltBrackets", 9f, root =>
+            {
+                Place(oBracketL, root, new Vector3(-1.4f, 1f, 0f));
+                Place(oBracketR, root, new Vector3(1.4f, 5.5f, 0f));
+            });
+            // walls in opposite phase: one wedge comes in while the other one is out
+            var bCorridor = BlockPrefab("Block_SlidingCorridor", 12f, root =>
+            {
+                SlidingWallInstance(oSlideL, root, -2.4f, 0f);
+                SlidingWallInstance(oSlideR, root, 2.4f, 180f);
+            });
             var bTeeth = BlockPrefab("Block_WallTeeth", 10f, root =>
             {
                 Place(oTeethL, root, Vector3.zero);
@@ -111,8 +130,8 @@ namespace Radial.EditorTools
             // ---------- levels: own layouts on the reference mechanics ----------
             var sequence = ConfigAsset<LevelSequence>(ConfigDir + "/LevelSequence.asset");
             sequence.levels.Clear();
-            sequence.levels.Add(LevelAsset("Level_01", (bBridge, 4f), (bSpheres, 3f), (bBridge, 3f), (bVault, 3f)));
-            sequence.levels.Add(LevelAsset("Level_02", (bCups, 4f), (bSpinners, 3f), (bCups, 3f), (bSpinners, 3f)));
+            sequence.levels.Add(LevelAsset("Level_01", (bBridge, 4f), (bBrackets, 4f), (bCorridor, 4f)));
+            sequence.levels.Add(LevelAsset("Level_02", (bCups, 4f), (bSpinners, 3f), (bCups, 3f), (bVault, 5f)));
             sequence.levels.Add(LevelAsset("Level_03", (bBlades, 4f), (bTeeth, 3f), (bSpheres, 3f)));
             EditorUtility.SetDirty(sequence);
 
@@ -158,6 +177,8 @@ namespace Radial.EditorTools
             PlayerSettings.defaultScreenWidth = 540;
             PlayerSettings.defaultScreenHeight = 960;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            // Swappy frame pacing buffers an extra frame: smoother pacing, but the hole lags behind the finger
+            PlayerSettings.Android.optimizedFramePacing = false;
         }
 
         static void ImportSprites()
@@ -218,7 +239,7 @@ namespace Radial.EditorTools
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
             go.transform.localScale = scale;
-            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            Flatten(go, type == PrimitiveType.Sphere, mat.GetColor("_BaseColor"), 5);
             if (dynamic)
             {
                 var rb = go.AddComponent<Rigidbody>();
@@ -303,13 +324,10 @@ namespace Radial.EditorTools
             var blade = root.AddComponent<SwingingBlade>();
             blade.Setup(side, 0f, 3f);
 
-            var hinge = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            hinge.name = "Hinge";
-            Object.DestroyImmediate(hinge.GetComponent<Collider>());
+            var hinge = new GameObject("Hinge");
             hinge.transform.SetParent(root.transform, false);
-            hinge.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            hinge.transform.localScale = new Vector3(0.7f, 0.45f, 0.7f);
-            hinge.GetComponent<MeshRenderer>().sharedMaterial = hingeMat;
+            hinge.transform.localScale = Vector3.one * 0.7f;
+            Flat(hinge.transform, true, hingeMat.GetColor("_BaseColor"), 6);
 
             for (int i = 0; i < 5; i++)
                 Place(segment, root.transform, new Vector3(side * (0.75f + i * 0.95f), 0f, 0f)).name = $"Segment_{i}";
@@ -358,7 +376,8 @@ namespace Radial.EditorTools
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             var cam = camGo.AddComponent<Camera>();
             camGo.AddComponent<UniversalAdditionalCameraData>();
-            cam.fieldOfView = 40f;
+            cam.orthographic = true; // flat front view: same silhouette for sprites and colliders at any depth
+            cam.orthographicSize = 8f;
             cam.nearClipPlane = 0.3f;
             cam.farClipPlane = 100f;
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -371,7 +390,7 @@ namespace Radial.EditorTools
             Object.DestroyImmediate(bg.GetComponent<Collider>());
             bg.transform.SetParent(camGo.transform, false);
             bg.transform.localPosition = new Vector3(0f, 0f, 60f);
-            bg.transform.localScale = new Vector3(32f, 50f, 1f);
+            bg.transform.localScale = new Vector3(10.2f, 18f, 1f);
             var bgr = bg.GetComponent<MeshRenderer>();
             bgr.sharedMaterial = sky;
             bgr.shadowCastingMode = ShadowCastingMode.Off;
@@ -422,6 +441,22 @@ namespace Radial.EditorTools
             Sprite(finish.transform, "Ribbon", Spr(Art + "/Environment/finish_ribbon.png"), spriteMat, 2.2f, new Vector3(0, 0, -0.3f), 5);
             levelRoot.Setup(finish.transform);
             PreviewFinish(layout, finish.transform);
+
+            // decor behind the finish: flat balloons and balls, no colliders
+            for (int i = 0; i < 5; i++)
+            {
+                float x = (i - 2) * 1.6f;
+                var pos = new Vector3(x, 2.2f + (i % 2) * 1.3f, 0.5f);
+                if (i % 2 == 0) Sprite(finish.transform, "DecorBalloon_" + i, Spr(Art + "/Gameplay/balloon.png"), spriteMat, 0.3f, pos, 4);
+                else
+                {
+                    var d = new GameObject("DecorBall_" + i).transform;
+                    d.SetParent(finish.transform, false);
+                    d.localPosition = pos;
+                    d.localScale = Vector3.one * 0.8f;
+                    Flat(d, true, new Color(0.96f, 0.62f, 0.55f), 4);
+                }
+            }
 
             // decor: clouds along the sides
             var cloud = Spr(Art + "/Environment/cloud.png");
@@ -590,6 +625,137 @@ namespace Radial.EditorTools
             return layout;
         }
 
+        // ================= flat 2D views =================
+
+        static Material s_spriteMat;
+        static Sprite s_square, s_circle;
+
+        /// <summary>
+        /// White 1x1-unit sprite (full rect, pivot in the centre) with a slightly darker rim, tinted per object.
+        /// Its edge is exactly the edge of a unit box / unit-diameter sphere collider, so the silhouette tells the player
+        /// precisely where the collider is.
+        /// </summary>
+        static Sprite FlatSprite(string name, bool circle)
+        {
+            const int n = 128;
+            string dir = Art + "/Flat";
+            string path = $"{dir}/{name}.png";
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(dir);
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                float c = (n - 1) * 0.5f, r = n * 0.5f, rim = 7f;
+                for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float inside; // distance to the edge, px
+                    if (circle) inside = r - Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                    else inside = Mathf.Min(Mathf.Min(x, y), Mathf.Min(n - 1 - x, n - 1 - y)) + 0.5f;
+                    float a = Mathf.Clamp01(inside + 0.5f);
+                    float shade = inside < rim ? 0.8f : 1f;
+                    tex.SetPixel(x, y, new Color(shade, shade, shade, a));
+                }
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path);
+            }
+            var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+            ti.textureType = TextureImporterType.Sprite;
+            ti.spriteImportMode = SpriteImportMode.Single;
+            ti.spritePixelsPerUnit = n;
+            ti.mipmapEnabled = false;
+            ti.alphaIsTransparency = true;
+            var settings = new TextureImporterSettings();
+            ti.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            settings.spriteAlignment = (int)SpriteAlignment.Center;
+            ti.SetTextureSettings(settings);
+            ti.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        /// <summary>Front sprite of unit size under the given transform (follows it, scales with it).</summary>
+        static SpriteRenderer Flat(Transform parent, bool circle, Color color, int order)
+        {
+            var v = new GameObject("View");
+            v.transform.SetParent(parent, false);
+            var sr = v.AddComponent<SpriteRenderer>();
+            sr.sprite = circle ? s_circle : s_square;
+            sr.sharedMaterial = s_spriteMat;
+            sr.color = color;
+            sr.sortingOrder = order;
+            return sr;
+        }
+
+        /// <summary>Replace a primitive's lit mesh by a flat sprite; the 3D collider stays and decides collisions.</summary>
+        static void Flatten(GameObject go, bool circle, Color color, int order)
+        {
+            Object.DestroyImmediate(go.GetComponent<MeshRenderer>());
+            Object.DestroyImmediate(go.GetComponent<MeshFilter>());
+            Flat(go.transform, circle, color, order);
+        }
+
+        /// <summary>
+        /// Open bracket beside the path: tilting frame (floor, back wall, top arm, inner lip) + a physical sphere on the floor.
+        /// The pivot is the inner bottom corner, the floor runs outward from it.
+        /// </summary>
+        /// <param name="side">-1: left of the path, +1: right.</param>
+        static GameObject Bracket(string name, int side, GameObject beam, GameObject sphere)
+        {
+            var root = new GameObject(name);
+            var obs = root.AddComponent<TiltingBracket>();
+            var frameGo = new GameObject("Frame");
+            frameGo.transform.SetParent(root.transform, false);
+            var rb = frameGo.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            var f = frameGo.transform;
+            for (int i = 0; i < 2; i++)
+                Place(beam, f, new Vector3(side * (0.5f + i), 0f, 0f)).name = $"Floor_{i}";
+            // the bearing segment between the sphere and the path
+            var lip = Place(beam, f, new Vector3(-side * 0.175f, 0.66f, 0f));
+            lip.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            lip.name = "Lip";
+            for (int h = 0; h < 2; h++)
+            {
+                var back = Place(beam, f, new Vector3(side * 2.175f, 0.66f + h * 0.98f, 0f));
+                back.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                back.name = $"Back_{h}";
+            }
+            Place(beam, f, new Vector3(side * 1.5f, 2.3f, 0f)).name = "Top";
+            var rest = new Vector3(side * 0.66f, 0.175f + 0.66f, 0f);
+            var s = Place(sphere, root.transform, rest);
+            s.name = "Sphere";
+            obs.Setup(rb, s.GetComponent<Fragment>(), rest, side);
+            return Save(root, $"{ObsDir}/{name}.prefab");
+        }
+
+        /// <summary>Wall whose inner face is at the root; diamond wedges sit on the face and reach toward the path.</summary>
+        static GameObject SlidingTeethWall(string name, int side, GameObject wedge, Material wallMat, float[] ys)
+        {
+            var root = new GameObject(name);
+            var rb = root.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            root.AddComponent<SlidingWall>().Setup(side, 1.7f, 3.2f, 0f);
+            Wall(root.transform, "Wall", new Vector3(side * 1.75f, 6f, 0.3f), new Vector3(3.5f, 12f, 1f), wallMat);
+            for (int i = 0; i < ys.Length; i++)
+            {
+                var t = Place(wedge, root.transform, new Vector3(0f, ys[i], 0f));
+                t.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                t.name = $"Wedge_{i}";
+            }
+            return Save(root, $"{ObsDir}/{name}.prefab");
+        }
+
+        static void SlidingWallInstance(GameObject prefab, Transform parent, float x, float phase)
+        {
+            var go = Place(prefab, parent, new Vector3(x, 0f, 0f));
+            var so = new SerializedObject(go.GetComponent<SlidingWall>());
+            so.FindProperty("phaseDegrees").floatValue = phase;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         static GameObject Wall(Transform parent, string name, Vector3 centre, Vector3 size, Material mat)
         {
             // indestructible scenery: a plain collider, not a Fragment, so it never harms the balloon or gets captured
@@ -598,7 +764,7 @@ namespace Radial.EditorTools
             w.transform.SetParent(parent, false);
             w.transform.localPosition = centre;
             w.transform.localScale = size;
-            w.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            Flatten(w, false, mat.GetColor("_BaseColor"), 3);
             return w;
         }
 

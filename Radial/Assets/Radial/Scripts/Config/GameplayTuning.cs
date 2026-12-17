@@ -12,8 +12,10 @@ namespace Radial
         [Header("Drag")]
         [Tooltip("Hole movement per unit of finger movement (1 = moves exactly with the finger).")]
         [Range(0.5f, 2f)] public float dragSensitivity = 1f;
-        [Tooltip("Time to catch up with the finger, seconds. 0 = no smoothing.")]
-        [Range(0f, 0.15f)] public float dragSmoothing = 0.025f;
+        [Tooltip("Time to catch up with the finger, seconds. 0 = the hole stays exactly under the finger (default).")]
+        [Range(0f, 0.15f)] public float dragSmoothing = 0f;
+        [Tooltip("Shows the hole this far ahead along the finger's current motion, seconds, to hide the display latency of the phone (touch -> frame on screen). 0 = off. Fades out as soon as the finger stops.")]
+        [Range(0f, 0.05f)] public float dragPrediction = 0.024f;
         public float horizontalLimit = 4.2f;
         public float verticalMargin = 0.8f;
 

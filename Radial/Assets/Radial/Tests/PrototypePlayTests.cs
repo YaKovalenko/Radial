@@ -89,6 +89,7 @@ namespace Radial.Tests
         {
             public Dictionary<Fragment, (Vector3 pos, Quaternion rot, Vector3 scale)> fragments;
             public Dictionary<SwingingBlade, float> bladeAngles;
+            public Dictionary<Obstacle, Vector3> movers; // tilting frames and sliding walls: (position, angle)
             public Vector3 balloon, vortexOffset;
         }
 
@@ -98,11 +99,17 @@ namespace Radial.Tests
             {
                 fragments = new Dictionary<Fragment, (Vector3, Quaternion, Vector3)>(),
                 bladeAngles = new Dictionary<SwingingBlade, float>(),
+                movers = new Dictionary<Obstacle, Vector3>(),
                 balloon = Balloon.transform.position,
                 vortexOffset = VortexView.Position - Camera.main.transform.position,
             };
             foreach (var f in Level.Fragments) s.fragments[f] = (f.transform.position, f.transform.rotation, f.transform.localScale);
             foreach (var o in Level.Obstacles) if (o is SwingingBlade b) s.bladeAngles[b] = b.CurrentAngle;
+            foreach (var o in Level.Obstacles)
+            {
+                if (o is TiltingBracket br) s.movers[o] = new Vector3(br.Frame.position.x, br.Frame.position.y, br.Frame.eulerAngles.z);
+                if (o is SlidingWall w) s.movers[o] = new Vector3(w.transform.position.x, w.transform.position.y, w.transform.eulerAngles.z);
+            }
             return s;
         }
 
@@ -120,6 +127,8 @@ namespace Radial.Tests
             }
             foreach (var kv in initial.bladeAngles)
                 Assert.AreEqual(kv.Value, now.bladeAngles[kv.Key], 0.01f, $"{when}: {kv.Key.name} initial phase");
+            foreach (var kv in initial.movers)
+                Assert.Less(Vector3.Distance(kv.Value, now.movers[kv.Key]), 0.01f, $"{when}: {kv.Key.name} initial position and angle");
             foreach (var o in Level.Obstacles)
             {
                 Assert.IsFalse(o.Running, $"{when}: obstacles wait for the start");

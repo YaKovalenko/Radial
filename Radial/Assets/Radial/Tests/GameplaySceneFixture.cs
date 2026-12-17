@@ -69,6 +69,7 @@ namespace Radial.Tests
             Balloon = Container.Resolve<Balloon>();
             Level = Container.Resolve<Level>();
             if (!_tuningBackup) _tuningBackup = Object.Instantiate(Tuning);
+            Tuning.dragPrediction = 0f; // exact 1:1 drag checks; the prediction test turns it on itself
             Vortex.AcceptInput = acceptInput;
             Assert.AreEqual(GameState.Ready, Loop.State, "scene starts Ready");
             if (start) Loop.StartAttempt();
