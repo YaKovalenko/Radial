@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87ea1da86fc2fd047885e6dea0e942f9, type: 3}
+  m_Name: BlockLibrary
+  m_EditorClassIdentifier: Radial.Runtime::Radial.BlockLibrary
+  blocks:
+  - block: {fileID: 8547674655981981751, guid: 9b50eb21d2422774db7cc99924b23a41, type: 3}
+    category: 0
+    gapBefore: 4
+  - block: {fileID: 5012799621414821743, guid: 87b055c336080bf4bb3c53f0b0728812, type: 3}
+    category: 0
+    gapBefore: 4
+  - block: {fileID: 1096603947776196769, guid: ddff9df7e182aef4195346bc73f5ca90, type: 3}
+    category: 0
+    gapBefore: 4
+  - block: {fileID: 7825893789922103554, guid: ef70f9030476efc43ac6230ce8ae1afa, type: 3}
+    category: 1
+    gapBefore: 4
+  - block: {fileID: 5095730105013305760, guid: c11c421fab3e34a42bc19e2161ce1da5, type: 3}
+    category: 1
+    gapBefore: 4
+  - block: {fileID: 7642738278848067306, guid: 14231263425bc514d8581a7083ac55b9, type: 3}
+    category: 1
+    gapBefore: 4
+  - block: {fileID: 539169061965456453, guid: 4242b08a158d5554baa4a53c9348fb28, type: 3}
+    category: 1
+    gapBefore: 4
+  - block: {fileID: 4363436653039684670, guid: 070c26a6ef6dca74aad15e6906d43ca4, type: 3}
+    category: 2
+    gapBefore: 4
+  - block: {fileID: 7873134932300852201, guid: 27e249fa31454684baa89847f1380a0d, type: 3}
+    category: 2
+    gapBefore: 4
+  - block: {fileID: 6777330696382783347, guid: 457e197a7d4311e499cd7d274c454a95, type: 3}
+    category: 2
+    gapBefore: 4

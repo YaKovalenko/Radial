@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b12bc70795ca88249ba20550a9bbb010, type: 3}
+  m_Name: StaticData
+  m_EditorClassIdentifier: Radial.Runtime::Radial.Radial.Scripts.StaticData.StaticDataStorage
+  _datas:
+  - {fileID: 11400000, guid: 1b3073f567b2885489ea69cf21dd1121, type: 2}
+  - {fileID: 11400000, guid: a2c0bbb9e7edc074bb743aa2d4f6729e, type: 2}
+  - {fileID: 11400000, guid: d3b89b3bc0a32d0429dd31e78b351b0d, type: 2}
+  - {fileID: 11400000, guid: 47d0b57d42e29db439221675ebb67f91, type: 2}

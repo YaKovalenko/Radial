@@ -1,0 +1,6 @@
+{
+    "name": "Radial.Runtime",
+    "rootNamespace": "Radial",
+    "references": ["Unity.InputSystem", "UnityEngine.UI", "Zenject"],
+    "autoReferenced": true
+}
