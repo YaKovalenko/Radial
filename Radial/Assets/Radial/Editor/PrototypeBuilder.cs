@@ -446,6 +446,14 @@ namespace Radial.EditorTools
             visual.localScale = Vector3.one * (tuning.captureRadius / discR);
             vso.ApplyModifiedPropertiesWithoutUndo();
 
+            // chips of captured pieces (pooled at startup)
+            var debrisGo = new GameObject("Debris");
+            debrisGo.AddComponent<MeshFilter>();
+            var debrisRenderer = debrisGo.AddComponent<MeshRenderer>();
+            debrisRenderer.sharedMaterial = FlatMaterial(s_square.texture);
+            debrisRenderer.sortingOrder = Fragment.CapturedSortingOrder;
+            var debris = debrisGo.AddComponent<DebrisSwarm>();
+
             // level: blocks are spawned under this root at startup from the layout asset
             var levelGo = new GameObject("Level");
             var levelRoot = levelGo.AddComponent<LevelRoot>();
@@ -490,7 +498,7 @@ namespace Radial.EditorTools
             // composition root of the scene
             var contextGo = new GameObject("SceneContext");
             var installer = contextGo.AddComponent<GameplayInstaller>();
-            installer.Setup(tuning, sequence, generator, cam, follow, balloonComp, vortex, levelRoot);
+            installer.Setup(tuning, sequence, generator, cam, follow, balloonComp, vortex, levelRoot, debris);
             var context = contextGo.AddComponent<Zenject.SceneContext>();
             context.Installers = new Zenject.MonoInstaller[] { installer };
             AssetDatabase.SaveAssets();

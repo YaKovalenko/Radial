@@ -64,6 +64,68 @@ namespace Radial.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator CapturedPieces_BreakIntoChips_ThatSwirlAway()
+        {
+            yield return LoadScene(levelIndex: 0);
+            var debris = Container.Resolve<DebrisSwarm>();
+            Loop.StartAttempt();
+            Balloon.Rising = false;
+
+            // the hole eats the centre of the tile wall: every tile becomes a handful of chips
+            Vortex.MoveTo(new Vector3(0f, 8.5f, 0f));
+            yield return null;
+            yield return null;
+            int tiles = 0;
+            foreach (var f in Level.Fragments) if (f.IsCaptured) { tiles++; Assert.IsFalse(f.View.enabled, $"{f.name}: replaced by its chips"); }
+            Assert.Greater(tiles, 0);
+            int tileChips = debris.ActiveCount;
+            Assert.GreaterOrEqual(tileChips, tiles * 6, "a tile breaks into several chips");
+
+            // spheres and beams break too; a round piece gives chips only inside its circle
+            TiltingBracket bracket = null;
+            foreach (var o in Level.Obstacles) if (o is TiltingBracket b) { bracket = b; break; }
+            int before = debris.ActiveCount;
+            bracket.Sphere.Capture(VortexView.transform, Tuning);
+            debris.Burst(bracket.Sphere);
+            int sphereChips = debris.ActiveCount - before;
+            Fragment beam = null;
+            foreach (var f in bracket.GetComponentsInChildren<Fragment>()) if (f.name == "Top") beam = f;
+            before = debris.ActiveCount;
+            beam.Capture(VortexView.transform, Tuning);
+            debris.Burst(beam);
+            int beamChips = debris.ActiveCount - before;
+            Debug.Log($"[Radial] chips: {tiles} tiles -> {tileChips}, sphere -> {sphereChips}, beam -> {beamChips}");
+            Assert.That(sphereChips, Is.InRange(9, 15), "sphere: 4x4 grid minus the corners outside the circle");
+            Assert.GreaterOrEqual(beamChips, 3, "beam");
+            Assert.IsFalse(bracket.Sphere.View.enabled);
+
+            // one object, one renderer, no allocation per burst
+            Assert.AreEqual(0, debris.transform.childCount, "no GameObject per chip");
+            Assert.AreEqual(1, debris.GetComponentsInChildren<Renderer>().Length, "all chips are one mesh");
+            Fragment probe = null;
+            foreach (var f in Level.Fragments) if (!f.IsCaptured && f.name.StartsWith("Tile_")) { probe = f; break; }
+            probe.Capture(VortexView.transform, Tuning);
+            long bytes = System.GC.GetAllocatedBytesForCurrentThread();
+            debris.Burst(probe);
+            bytes = System.GC.GetAllocatedBytesForCurrentThread() - bytes;
+            Debug.Log($"[Radial] chip burst allocated {bytes} B; {debris.ActiveCount} chips alive in one mesh of {debris.Capacity}");
+            Assert.AreEqual(0, bytes, "burst allocates nothing");
+
+            // the chips swirl into the hole and are gone after the swallow
+            for (float t = 0f; t < Tuning.swallowDuration * 1.6f + 0.1f; t += Time.deltaTime) yield return null;
+            Assert.AreEqual(0, debris.ActiveCount, "all chips swallowed");
+
+            // Retry: no chips left over, pieces whole again
+            Vortex.MoveTo(new Vector3(3f, 8.5f, 0f));
+            yield return null;
+            yield return null;
+            Assert.Greater(debris.ActiveCount, 0);
+            Loop.Retry();
+            Assert.AreEqual(0, debris.ActiveCount, "Retry clears the chips");
+            Assert.IsTrue(bracket.Sphere.View.enabled, "loose sphere shown again");
+        }
+
         // ---------------- generated levels ----------------
 
         static List<string> Names(LevelLayout layout)

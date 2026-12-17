@@ -105,7 +105,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Radial.Runtime::Radial.IntactView
   fragments:
   - {fileID: 4742260913811668041}
-  - {fileID: 2830139002740831843}
+  - {fileID: 2983324071234393668}
   - {fileID: 8269238055005758641}
   - {fileID: 8920091056152546692}
   - {fileID: 8614357730560927765}
@@ -143,7 +143,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8189082943887158928}
-  - {fileID: 2830139002740831842}
+  - {fileID: 1804949284137747613}
   - {fileID: 4803280948750628456}
   - {fileID: 5449378837025562461}
   - {fileID: 5181050622531959500}
@@ -250,12 +250,12 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ee8e9b402a270f44d89d973a7c1f52c2, type: 3}
---- !u!4 &2830139002740831842 stripped
+--- !u!4 &1804949284137747613 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4488641468364763900, guid: ee8e9b402a270f44d89d973a7c1f52c2, type: 3}
   m_PrefabInstance: {fileID: 2830139002740831841}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &2830139002740831843 stripped
+--- !u!114 &2983324071234393668 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 1017893789136855077, guid: ee8e9b402a270f44d89d973a7c1f52c2, type: 3}
   m_PrefabInstance: {fileID: 2830139002740831841}

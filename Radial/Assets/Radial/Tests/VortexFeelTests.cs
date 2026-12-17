@@ -311,7 +311,7 @@ namespace Radial.Tests
                 Vortex.MoveTo(Balloon.transform.position + new Vector3(0f, 0.4f, 0f));
                 yield return null;
                 foreach (var f in Level.Fragments)
-                    if (f.IsCaptured && f.gameObject.activeSelf && f.GetComponentInChildren<SpriteRenderer>().bounds.Intersects(balloonCol.bounds)) { overlapFrames++; break; }
+                    if (f.IsCaptured && f.gameObject.activeSelf && Container.Resolve<DebrisSwarm>().AnyChipOverlaps(balloonCol.bounds)) { overlapFrames++; break; }
             }
             Debug.Log($"[Radial] balloon overlapped still-visible swallowed pieces on {overlapFrames} frames, state {Loop.State}");
             Assert.AreEqual(GameState.Playing, Loop.State, "captured pieces never kill");

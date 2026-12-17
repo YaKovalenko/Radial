@@ -149,7 +149,7 @@ Transform:
   - {fileID: 803782063981148566}
   - {fileID: 2939862187461373612}
   - {fileID: 5712860776913700943}
-  - {fileID: 2439554221650860952}
+  - {fileID: 744292864044234504}
   - {fileID: 7378120609479310598}
   - {fileID: 745564131343318071}
   m_Father: {fileID: 0}
@@ -168,7 +168,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Radial.Runtime::Radial.BallContainer
   balls:
   - {fileID: 4698319283679307508}
-  - {fileID: 3431999405160101155}
+  - {fileID: 301638438209214899}
   - {fileID: 7502919460746302397}
   despawnDrop: 30
 --- !u!1001 &1576176110259051466
@@ -885,12 +885,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 719b3b767f3cca247bb7d8a37d220e96, type: 3}
---- !u!4 &2439554221650860952 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 8736980797564673685, guid: 719b3b767f3cca247bb7d8a37d220e96, type: 3}
-  m_PrefabInstance: {fileID: 8316952054836144541}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &3431999405160101155 stripped
+--- !u!114 &301638438209214899 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8594026268065198126, guid: 719b3b767f3cca247bb7d8a37d220e96, type: 3}
   m_PrefabInstance: {fileID: 8316952054836144541}
@@ -901,3 +896,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2b30c757bbea9054297d14974616a6a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Radial.Runtime::Radial.Fragment
+--- !u!4 &744292864044234504 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8736980797564673685, guid: 719b3b767f3cca247bb7d8a37d220e96, type: 3}
+  m_PrefabInstance: {fileID: 8316952054836144541}
+  m_PrefabAsset: {fileID: 0}

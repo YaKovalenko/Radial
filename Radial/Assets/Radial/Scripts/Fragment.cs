@@ -52,6 +52,11 @@ namespace Radial
 
         public void SetIntactView(IntactView view) => _intact = view;
 
+        /// <summary>Flat front view (null for pieces without one).</summary>
+        public SpriteRenderer View => _view;
+        /// <summary>Round silhouette (sphere collider): breaks into chips inside the circle only.</summary>
+        public bool IsRound => Collider is SphereCollider;
+
         public void StorePosition() => PrevPosition = transform.position;
 
         public void Capture(Transform hole, GameplayTuning tuning)
@@ -103,6 +108,7 @@ namespace Radial
             PrevPosition = transform.position;
             Collider.enabled = true;
             if (_view) _view.sortingOrder = _viewOrder;
+            if (_view) _view.enabled = true; // a burst hid it; a whole-model view hides it again right after
             if (Body)
             {
                 Body.isKinematic = false; // velocities can only be written on dynamic bodies

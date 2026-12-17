@@ -16,16 +16,18 @@ namespace Radial
         readonly GameplayTuning _tuning;
         readonly VortexView _view;
         readonly Level _level;
+        readonly DebrisSwarm _debris;
         readonly Collider[] _hits = new Collider[MaxHits];
 
         Vector3 _prev;
         bool _hasPrev;
 
-        public AbsorptionSystem(GameplayTuning tuning, VortexView view, Level level)
+        public AbsorptionSystem(GameplayTuning tuning, VortexView view, Level level, DebrisSwarm debris)
         {
             _tuning = tuning;
             _view = view;
             _level = level;
+            _debris = debris;
         }
 
         public int LastCaptureCount { get; private set; }
@@ -33,6 +35,7 @@ namespace Radial
         public void Reset()
         {
             _hasPrev = false;
+            _debris.Clear();
             LastCaptureCount = 0;
             StorePositions();
         }
@@ -51,6 +54,7 @@ namespace Radial
                 if (SweptHit(prev, cur, f.PrevPosition, f.transform.position, f.Collider, r, _tuning.sweepStep))
                 {
                     f.Capture(_view.transform, _tuning);
+                    _debris.Burst(f); // the piece breaks into chips that swirl into the hole
                     captured++;
                 }
             }
