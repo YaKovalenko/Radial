@@ -20,6 +20,6 @@ MonoBehaviour:
   verticalMargin: 0.8
   captureRadius: 1.05
   sweepStep: 0.2
-  pullSpeed: 14
-  swirlSpeed: 600
-  swallowDuration: 0.28
+  pullSpeed: 22
+  swirlSpeed: 320
+  swallowDuration: 0.16

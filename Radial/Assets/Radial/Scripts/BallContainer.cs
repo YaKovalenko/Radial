@@ -10,15 +10,15 @@ namespace Radial
     /// </summary>
     public class BallContainer : Obstacle
     {
-        [SerializeField] Fragment[] balls;
+        [SerializeField] Piece[] balls;
         [Tooltip("A ball that fell this far below its start can no longer reach the balloon and is switched off.")]
         [SerializeField] float despawnDrop = 30f;
 
         float[] _startY;
 
-        public Fragment[] Balls => balls;
+        public Piece[] Balls => balls;
 
-        public void Setup(Fragment[] ballFragments) => balls = ballFragments;
+        public void Setup(Piece[] ballFragments) => balls = ballFragments;
 
         void Awake() => RecordStart();
 
@@ -35,7 +35,7 @@ namespace Radial
             for (int i = 0; i < balls.Length; i++)
             {
                 var b = balls[i];
-                if (b.IsCaptured || !b.gameObject.activeSelf) continue;
+                if (!b.IsDangerous) continue;
                 b.Body.isKinematic = false;
                 b.Body.WakeUp();
             }
@@ -47,7 +47,7 @@ namespace Radial
             for (int i = 0; i < balls.Length; i++)
             {
                 var b = balls[i];
-                if (!b.IsCaptured && b.gameObject.activeSelf && b.transform.position.y < _startY[i] - despawnDrop)
+                if (b.IsDangerous && b.transform.position.y < _startY[i] - despawnDrop)
                     b.gameObject.SetActive(false);
             }
         }

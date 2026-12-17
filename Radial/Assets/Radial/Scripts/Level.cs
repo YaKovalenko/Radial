@@ -14,6 +14,7 @@ namespace Radial
         readonly List<Fragment> _fragments = new List<Fragment>(256);
         readonly List<Obstacle> _obstacles = new List<Obstacle>(32);
         readonly List<IntactView> _intactViews = new List<IntactView>(32);
+        readonly List<Piece> _pieces = new List<Piece>(256);
 
         public Level(LevelProgress progress, LevelRoot root)
         {
@@ -27,6 +28,7 @@ namespace Radial
         public IReadOnlyList<Fragment> Fragments => _fragments;
         public IReadOnlyList<Obstacle> Obstacles => _obstacles;
         public IReadOnlyList<IntactView> IntactViews => _intactViews;
+        public IReadOnlyList<Piece> Pieces => _pieces;
 
         public void Build()
         {
@@ -51,6 +53,7 @@ namespace Radial
             root.GetComponentsInChildren(true, _fragments);
             root.GetComponentsInChildren(true, _obstacles);
             root.GetComponentsInChildren(true, _intactViews);
+            root.GetComponentsInChildren(true, _pieces);
             for (int i = 0; i < _fragments.Count; i++) _fragments[i].Initialize();
         }
 
@@ -58,8 +61,14 @@ namespace Radial
         public void ResetState()
         {
             for (int i = 0; i < _fragments.Count; i++) _fragments[i].ResetState();
+            for (int i = 0; i < _pieces.Count; i++) _pieces[i].ResetState();
             for (int i = 0; i < _obstacles.Count; i++) _obstacles[i].ResetState();
             for (int i = 0; i < _intactViews.Count; i++) _intactViews[i].ResetState();
+        }
+
+        public void NotifyBalloonHeight(float y)
+        {
+            for (int i = 0; i < _obstacles.Count; i++) _obstacles[i].OnBalloonHeight(y);
         }
 
         public void SetRunning(bool running)

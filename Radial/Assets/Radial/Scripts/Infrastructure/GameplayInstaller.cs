@@ -17,11 +17,12 @@ namespace Radial
         [SerializeField] Balloon balloon;
         [SerializeField] VortexView vortexView;
         [SerializeField] LevelRoot levelRoot;
-        [SerializeField] DebrisSwarm debris;
+        [Tooltip("Optional on-screen performance readout (Development builds on a device only).")]
+        [SerializeField] PerfOverlay perfOverlay;
 
-        public void Setup(GameplayTuning t, LevelSequence sequence, LevelGeneratorConfig generator, Camera cam, CameraFollow follow, Balloon b, VortexView v, LevelRoot root, DebrisSwarm chips)
+        public void Setup(GameplayTuning t, LevelSequence sequence, LevelGeneratorConfig generator, Camera cam, CameraFollow follow, Balloon b, VortexView v, LevelRoot root)
         {
-            tuning = t; levelSequence = sequence; generatorConfig = generator; gameplayCamera = cam; cameraFollow = follow; balloon = b; vortexView = v; levelRoot = root; debris = chips;
+            tuning = t; levelSequence = sequence; generatorConfig = generator; gameplayCamera = cam; cameraFollow = follow; balloon = b; vortexView = v; levelRoot = root;
         }
 
         public override void InstallBindings()
@@ -35,7 +36,6 @@ namespace Radial
             Container.BindInstance(balloon);
             Container.BindInstance(vortexView);
             Container.BindInstance(levelRoot);
-            Container.BindInstance(debris);
 
             Container.Bind<LevelGenerator>().AsSingle();
             Container.Bind<LevelProgress>().AsSingle();
@@ -47,6 +47,11 @@ namespace Radial
             Container.Bind<AbsorptionSystem>().AsSingle();
             Container.BindInterfacesAndSelfTo<GameLoop>().AsSingle();
             Container.BindInterfacesTo<GameplayBootstrapper>().AsSingle();
+            Container.BindInterfacesAndSelfTo<PerfMonitor>().AsSingle();
+            if (perfOverlay) Container.QueueForInject(perfOverlay);
+#if RADIAL_BENCH
+            Container.BindInterfacesTo<PerfBench>().AsSingle();
+#endif
         }
     }
 }

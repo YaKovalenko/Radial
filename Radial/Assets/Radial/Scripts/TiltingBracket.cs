@@ -12,7 +12,7 @@ namespace Radial
     public class TiltingBracket : Obstacle
     {
         [SerializeField] Rigidbody frame;
-        [SerializeField] Fragment sphere;
+        [SerializeField] Piece sphere;
         [Tooltip("Where the sphere rests, in the frame's local space (set by the builder).")]
         [SerializeField] Vector3 sphereInFrame;
         [Tooltip("-1: bracket on the left of the path, +1: on the right.")]
@@ -29,14 +29,14 @@ namespace Radial
         float _t, _startY;
         bool _ready;
 
-        public Fragment Sphere => sphere;
+        public Piece Sphere => sphere;
         public Transform Frame => frame.transform;
         public int Side => side;
         public float Elapsed => _t;
         public float CurrentTilt => TiltAt(_t);
         public Vector3 SphereRestWorld => frame.transform.TransformPoint(sphereInFrame);
 
-        public void Setup(Rigidbody frameBody, Fragment sphereFragment, Vector3 restInFrame, int bracketSide)
+        public void Setup(Rigidbody frameBody, Piece sphereFragment, Vector3 restInFrame, int bracketSide)
         {
             frame = frameBody;
             sphere = sphereFragment;
@@ -73,14 +73,13 @@ namespace Radial
             Vector3 p = SphereRestWorld;
             sphere.transform.position = p;
             if (sphere.Body) sphere.Body.position = p;
-            sphere.StorePosition();
             _startY = p.y;
         }
 
         public override void SetRunning(bool running)
         {
             base.SetRunning(running);
-            if (!running || sphere.IsCaptured || !sphere.Body) return;
+            if (!running || !sphere.IsDangerous || !sphere.Body) return;
             sphere.Body.isKinematic = false;
             sphere.Body.WakeUp();
         }
@@ -90,7 +89,7 @@ namespace Radial
             if (!Running) return;
             _t += Time.fixedDeltaTime;
             Apply(false);
-            if (!sphere.IsCaptured && sphere.gameObject.activeSelf && sphere.transform.position.y < _startY - despawnDrop)
+            if (sphere.IsDangerous && sphere.transform.position.y < _startY - despawnDrop)
                 sphere.gameObject.SetActive(false);
         }
 

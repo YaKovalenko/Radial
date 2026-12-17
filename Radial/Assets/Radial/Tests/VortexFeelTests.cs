@@ -197,8 +197,8 @@ namespace Radial.Tests
         {
             var list = new List<Fragment>();
             foreach (var f in Level.Fragments)
-                if (f.name.StartsWith("Tile_") && f.transform.position.y < 10f) list.Add(f);
-            Assert.AreEqual(18, list.Count, "first bridge = 2 rows x 9 tiles");
+                if (f.PieceName.StartsWith("Tile_") && f.transform.position.y < 10f) list.Add(f);
+            Assert.AreEqual(18 * 36, list.Count, "first bridge = 2 rows x 9 tiles, 6x6 cells each");
             return list;
         }
 
@@ -206,14 +206,41 @@ namespace Radial.Tests
         public IEnumerator Capture_FastCrossSwipeInOneFrame_LeavesNoGaps()
         {
             yield return Load(false, true);
-            var tiles = FirstBridgeTiles();
-            Vortex.MoveTo(new Vector3(-4.2f, 9f, 0f));
+            var cells = FirstBridgeTiles();
+            var before = CaptureGeometry.BoundsOf(cells);
+            var a = new Vector3(-4.2f, 9f, 0f);
+            var b = new Vector3(4.2f, 9.6f, 0f);
+            Vortex.MoveTo(a);
             yield return null;
-            Vortex.MoveTo(new Vector3(4.2f, 9f, 0f)); // ~8.4 units in a single frame
+            Vortex.MoveTo(b); // ~8.4 units in a single frame
             yield return null;
-            int captured = tiles.FindAll(t => t.IsCaptured).Count;
-            Debug.Log($"[Radial] one-frame swipe of 8.4 units: {captured}/18 tiles captured");
-            Assert.AreEqual(18, captured, "every tile along the swipe path is captured");
+            var (taken, expected) = CaptureGeometry.AssertChannel(cells, before, new[] { a, b }, Tuning.captureRadius);
+            Debug.Log($"[Radial] one-frame swipe of 8.4 units: {taken} cells taken ({expected} within the rim along the path)");
+            Assert.Greater(taken, 100);
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_StraightThroughWall_ThenSharpCrossSwipe_CrispEdgeNoGaps()
+        {
+            yield return Load(false, true);
+            var cells = FirstBridgeTiles();
+            var before = CaptureGeometry.BoundsOf(cells);
+            var path = new List<Vector3>();
+            for (float y = 6.0f; y <= 11.0f; y += 0.05f) { var p = new Vector3(-1.3f, y, 0f); path.Add(p); Vortex.MoveTo(p); yield return null; }
+            // sharp turn: one fast diagonal cross swipe back through the wall
+            var c = new Vector3(3.4f, 7.2f, 0f);
+            path.Add(c);
+            Vortex.MoveTo(c);
+            yield return null;
+            var (taken, expected) = CaptureGeometry.AssertChannel(cells, before, path, Tuning.captureRadius);
+            int bittenTiles = 0, wholeTiles = 0;
+            foreach (var piece in Level.Pieces)
+            {
+                if (!piece.name.StartsWith("Tile_") || piece.transform.position.y >= 10f) continue;
+                if (piece.IsBitten) bittenTiles++; else wholeTiles++;
+            }
+            Debug.Log($"[Radial] straight pass + cross swipe: {taken} cells taken ({expected} within the rim), {bittenTiles} tiles bitten, {wholeTiles} untouched");
+            Assert.Greater(wholeTiles, 0, "tiles away from the path stay whole");
         }
 
         [UnityTest]
@@ -221,17 +248,11 @@ namespace Radial.Tests
         {
             yield return Load(false, true);
             Assert.AreEqual(Tuning.captureRadius, VortexView.VisibleRimRadius, 0.01f, "visible rim == capture radius");
-            var tiles = FirstBridgeTiles();
+            var cells = FirstBridgeTiles();
+            var before = CaptureGeometry.BoundsOf(cells);
             for (float y = 6.5f; y <= 11.0f; y += 0.04f) { Vortex.MoveTo(new Vector3(0f, y, 0f)); yield return null; }
-            float r = Tuning.captureRadius;
-            foreach (var t in tiles)
-            {
-                float edge = Mathf.Abs(t.transform.position.x) - t.Collider.bounds.extents.x;
-                Assert.AreEqual(edge <= r, t.IsCaptured, $"{t.name} at x={t.transform.position.x}");
-            }
-            int n = tiles.FindAll(t => t.IsCaptured).Count;
-            Debug.Log($"[Radial] slow pass: {n} tiles captured (3 columns), side columns intact");
-            Assert.AreEqual(6, n);
+            var (taken, expected) = CaptureGeometry.AssertChannel(cells, before, new[] { new Vector3(0f, 6.5f, 0f), new Vector3(0f, 11f, 0f) }, Tuning.captureRadius);
+            Debug.Log($"[Radial] slow pass: {taken} cells taken ({expected} within the rim), the rest in place");
         }
 
         [UnityTest]
@@ -241,9 +262,11 @@ namespace Radial.Tests
             Tuning.captureRadius = 1.6f;
             yield return null;
             Assert.AreEqual(1.6f, VortexView.VisibleRimRadius, 0.01f, "rim follows the tuning asset");
-            var tiles = FirstBridgeTiles();
+            var cells = FirstBridgeTiles();
+            var before = CaptureGeometry.BoundsOf(cells);
             for (float y = 6.0f; y <= 11.0f; y += 0.04f) { Vortex.MoveTo(new Vector3(0f, y, 0f)); yield return null; }
-            Assert.AreEqual(10, tiles.FindAll(t => t.IsCaptured).Count, "5 columns with radius 1.6");
+            var (taken, _) = CaptureGeometry.AssertChannel(cells, before, new[] { new Vector3(0f, 6f, 0f), new Vector3(0f, 11f, 0f) }, 1.6f);
+            Debug.Log($"[Radial] radius 1.6: {taken} cells taken");
         }
 
         [Test]
@@ -272,12 +295,16 @@ namespace Radial.Tests
         {
             yield return Load(false, true);
             Tuning.swallowDuration = 0.4f;
-            var tile = FirstBridgeTiles().Find(t => t.name == "Tile_0_4"); // centre, lower row
+            var cells = FirstBridgeTiles();
             Vortex.MoveTo(new Vector3(-2.5f, 8.2f, 0f));
             yield return null;
             Vortex.MoveTo(new Vector3(-0.9f, 8.0f, 0f));
             yield return null;
-            Assert.IsTrue(tile.IsCaptured);
+            var tile = cells.Find(t => t.IsCaptured);
+            Assert.IsNotNull(tile);
+            float progress = tile.SwallowProgress;
+            tile.Capture(VortexView.transform, Tuning); // re-intersecting a taken cell must not restart it
+            Assert.AreEqual(progress, tile.SwallowProgress);
             Assert.IsFalse(tile.Collider.enabled, "harmless from the capture frame");
             float secs = 0f, maxDist = 0f;
             Vector3 hole = VortexView.Position;
@@ -311,7 +338,7 @@ namespace Radial.Tests
                 Vortex.MoveTo(Balloon.transform.position + new Vector3(0f, 0.4f, 0f));
                 yield return null;
                 foreach (var f in Level.Fragments)
-                    if (f.IsCaptured && f.gameObject.activeSelf && Container.Resolve<DebrisSwarm>().AnyChipOverlaps(balloonCol.bounds)) { overlapFrames++; break; }
+                    if (f.IsCaptured && f.gameObject.activeSelf && f.View.enabled && Overlaps2D(f.View.bounds, balloonCol.bounds)) { overlapFrames++; break; }
             }
             Debug.Log($"[Radial] balloon overlapped still-visible swallowed pieces on {overlapFrames} frames, state {Loop.State}");
             Assert.AreEqual(GameState.Playing, Loop.State, "captured pieces never kill");
@@ -321,6 +348,9 @@ namespace Radial.Tests
             yield return RunUntilFinished(20f, false);
             Assert.AreEqual(GameState.Lost, Loop.State, "an intact fragment still ends the attempt");
         }
+
+        static bool Overlaps2D(Bounds a, Bounds b) =>
+            Mathf.Abs(a.center.x - b.center.x) <= a.extents.x + b.extents.x && Mathf.Abs(a.center.y - b.center.y) <= a.extents.y + b.extents.y;
 
         // ---------------- perf ----------------
 

@@ -36,7 +36,7 @@ namespace Radial.Tests
 
             // break the bottom (as the hole would): the balls lose their support
             foreach (var f in container.GetComponentsInChildren<Fragment>())
-                if (f.name.StartsWith("Bottom_")) f.Capture(VortexView.transform, Tuning);
+                if (f.PieceName.StartsWith("Bottom_")) f.Capture(VortexView.transform, Tuning);
             for (float t = 0f; t < 0.6f; t += Time.deltaTime) yield return null;
 
             for (int i = 0; i < start.Length; i++)
@@ -59,7 +59,7 @@ namespace Radial.Tests
             for (int i = 0; i < start.Length; i++) start[i] = container.Balls[i].transform.position;
             Loop.StartAttempt();
             foreach (var f in container.GetComponentsInChildren<Fragment>())
-                if (!f.name.StartsWith("Ball_")) f.Capture(VortexView.transform, Tuning);
+                if (!f.PieceName.StartsWith("Ball_")) f.Capture(VortexView.transform, Tuning);
             for (float t = 0f; t < 0.5f; t += Time.deltaTime) yield return null;
 
             Loop.Retry();
@@ -98,7 +98,7 @@ namespace Radial.Tests
             float[] startY = new float[vault.Balls.Length];
             for (int i = 0; i < startY.Length; i++) startY[i] = vault.Balls[i].transform.position.y;
             foreach (var f in vault.GetComponentsInChildren<Fragment>())
-                if (f.name.StartsWith("Plug_")) f.Capture(VortexView.transform, Tuning);
+                if (f.PieceName.StartsWith("Plug_")) f.Capture(VortexView.transform, Tuning);
             for (float t = 0f; t < 2.5f; t += Time.deltaTime) yield return null;
 
             int fellThrough = 0;

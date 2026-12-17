@@ -21,11 +21,13 @@ namespace Radial.Tests
             return list;
         }
 
-        static Fragment Child(Obstacle o, string name)
+        /// <summary>Capture every cell of the named piece (as the hole would when it covers it whole).</summary>
+        void CapturePiece(Obstacle o, string name)
         {
-            foreach (var f in o.GetComponentsInChildren<Fragment>(true)) if (f.name == name) return f;
-            Assert.Fail($"{o.name} has no {name}");
-            return null;
+            int n = 0;
+            foreach (var f in o.GetComponentsInChildren<Fragment>(true))
+                if (f.PieceName == name) { f.Capture(VortexView.transform, Tuning); n++; }
+            Assert.Greater(n, 0, $"{o.name} has no {name}");
         }
 
         IEnumerator Wait(float seconds)
@@ -50,8 +52,8 @@ namespace Radial.Tests
             foreach (var f in Level.Fragments)
             {
                 Assert.IsNull(f.GetComponent<MeshRenderer>(), $"{f.name}: no lit 3D mesh");
-                var sr = f.GetComponentInChildren<SpriteRenderer>();
-                Assert.IsNotNull(sr, $"{f.name}: flat sprite view");
+                var sr = f.View;
+                Assert.IsNotNull(sr, $"{f.name}: flat view (sprite, or a mesh clipped to the disc on a round rim)");
                 bool wasEnabled = sr.enabled;
                 sr.enabled = true; // hidden while the whole-model view is shown
                 Bounds s = sr.bounds, c = f.Collider.bounds;
@@ -62,7 +64,7 @@ namespace Radial.Tests
                 Assert.AreEqual(c.center.y, s.center.y, 0.03f, $"{f.name}: centred on the collider");
                 checkedCount++;
             }
-            Debug.Log($"[Radial] flat views: {checkedCount} fragments, sprite bounds equal collider bounds");
+            Debug.Log($"[Radial] flat views: {checkedCount} cells, view bounds equal collider bounds");
         }
 
         [UnityTest]
@@ -70,8 +72,8 @@ namespace Radial.Tests
         {
             yield return LoadScene(levelIndex: 0);
             var tiles = new List<Fragment>();
-            foreach (var f in Level.Fragments) if (f.name.StartsWith("Tile_") && f.transform.position.y < 12f) tiles.Add(f);
-            Assert.AreEqual(18, tiles.Count, "the first block is a 9x2 tile wall across the path");
+            foreach (var f in Level.Fragments) if (f.PieceName.StartsWith("Tile_") && f.transform.position.y < 12f) tiles.Add(f);
+            Assert.AreEqual(18 * 36, tiles.Count, "the first block is a 9x2 wall of tiles, each cut 6x6");
             float wallTop = float.MinValue;
             foreach (var t in tiles) wallTop = Mathf.Max(wallTop, t.Collider.bounds.max.y);
 
@@ -86,12 +88,12 @@ namespace Radial.Tests
             int cut = 0;
             foreach (var t in tiles)
             {
-                if (t.IsCaptured) { cut++; Assert.Less(Mathf.Abs(t.transform.localPosition.x), 1.5f, $"{t.name}: only tiles near the pass are taken"); continue; }
+                if (t.IsCaptured) { cut++; Assert.Less(Mathf.Abs(t.transform.position.x), 1.5f, $"{t.name}: only cells near the pass are taken"); continue; }
                 var b = t.Collider.bounds;
                 if (b.center.x < 0f) freeLeft = Mathf.Max(freeLeft, b.max.x); else freeRight = Mathf.Min(freeRight, b.min.x);
             }
             float width = freeRight - freeLeft;
-            Debug.Log($"[Radial] tile wall: {cut} tiles cut, free corridor {width:F2} (balloon collider {2 * BalloonRadius:F2})");
+            Debug.Log($"[Radial] tile wall: {cut} cells cut, free corridor {width:F2} (balloon collider {2 * BalloonRadius:F2})");
             Assert.Greater(width, 2 * BalloonRadius, "corridor wider than the balloon");
 
             while (Loop.State == GameState.Playing && Balloon.transform.position.y < wallTop + 1f) yield return null;
@@ -130,7 +132,7 @@ namespace Radial.Tests
             var bracket = brackets[0];
             var sphere = bracket.Sphere;
             float startX = sphere.transform.position.x, startY = sphere.transform.position.y;
-            Child(bracket, "Lip").Capture(VortexView.transform, Tuning);
+            CapturePiece(bracket, "Lip");
             float closest = float.MaxValue;
             bool dangerous = true;
             for (float t = 0f; t < 2.5f; t += Time.deltaTime)
@@ -154,8 +156,8 @@ namespace Radial.Tests
             var sphere = bracket.Sphere;
             Assert.Less(Vector3.Distance(sphere.transform.position, bracket.SphereRestWorld), 0.3f, "resting before");
             float startY = sphere.transform.position.y;
-            Child(bracket, "Floor_0").Capture(VortexView.transform, Tuning);
-            Child(bracket, "Floor_1").Capture(VortexView.transform, Tuning);
+            CapturePiece(bracket, "Floor_0");
+            CapturePiece(bracket, "Floor_1");
             yield return Wait(0.8f);
             Debug.Log($"[Radial] floor captured: sphere dropped {startY - sphere.transform.position.y:F2} in 0.8 s, vy={sphere.Body.linearVelocity.y:F2}");
             Assert.Less(sphere.transform.position.y, startY - 1.5f, "sphere falls without its floor");
@@ -218,6 +220,35 @@ namespace Radial.Tests
         }
 
         [UnityTest]
+        public IEnumerator Hole_BitesOffOnlyTheCellsItTouches()
+        {
+            yield return StartParked();
+            var wall = Obstacles<SlidingWall>()[0]; // left wall, at rest at the start
+            var wedge = new List<Fragment>();
+            foreach (var f in wall.GetComponentsInChildren<Fragment>()) if (f.PieceName == "Wedge_0") wedge.Add(f);
+            Assert.Greater(wedge.Count, 4, "a wedge is cut into cells in the editor");
+            float tipX = float.MinValue, tipY = 0f;
+            foreach (var f in wedge) { var b = f.Collider.bounds; if (b.max.x > tipX) { tipX = b.max.x; tipY = b.center.y; } }
+
+            // bring the camera there (it follows the balloon), approach from the open side, graze the tip only
+            var body = Balloon.GetComponent<Rigidbody>();
+            var p = new Vector3(0f, tipY - 5f, 0f);
+            Balloon.transform.position = p; body.position = p;
+            yield return null; yield return null;
+            Vortex.MoveTo(new Vector3(3f, tipY, 0f));
+            yield return null; yield return null;
+            Vortex.MoveTo(new Vector3(tipX + Tuning.captureRadius - 0.12f, tipY, 0f));
+            yield return null; yield return null;
+
+            int taken = 0;
+            foreach (var f in wedge) if (f.IsCaptured) taken++;
+            Debug.Log($"[Radial] wedge of {wedge.Count} cells grazed at the tip: {taken} taken, {wedge.Count - taken} left in place");
+            Assert.That(taken, Is.InRange(1, 3), "only the touched cells go");
+            foreach (var f in wedge)
+                if (!f.IsCaptured) Assert.IsTrue(f.IsDangerous && f.Collider.enabled && f.View, $"{f.name}: the rest of the wedge stays and still blocks");
+        }
+
+        [UnityTest]
         public IEnumerator Retry_ReplaysTheSameMotion()
         {
             yield return StartParked();
@@ -240,7 +271,7 @@ namespace Radial.Tests
                     Assert.Less(Vector3.Distance(w.transform.localPosition, w.LocalPositionAt(w.Elapsed)), 0.06f, $"{w.name} on its curve (interpolated transform)");
                 foreach (var b in brackets)
                     Assert.AreEqual(Mathf.DeltaAngle(0f, b.Side * b.TiltAt(b.Elapsed)), Mathf.DeltaAngle(0f, b.Frame.localEulerAngles.z), 0.5f, $"{b.name} on its curve");
-                Child(brackets[0], "Lip").Capture(VortexView.transform, Tuning); // disturb the state before Retry
+                CapturePiece(brackets[0], "Lip"); // disturb the state before Retry
                 yield return Wait(0.5f);
 
                 Loop.Retry();
@@ -251,7 +282,7 @@ namespace Radial.Tests
                     Assert.Less(Quaternion.Angle(frameStart[i], brackets[i].Frame.rotation), 0.01f, $"Retry #{attempt + 1}: {brackets[i].name} angle");
                     var s = brackets[i].Sphere;
                     Assert.Less(Vector3.Distance(sphereStart[i], s.transform.position), 0.001f, $"Retry #{attempt + 1}: sphere back in the bracket");
-                    Assert.IsTrue(s.Body.isKinematic && s.Collider.enabled && !s.IsCaptured, $"Retry #{attempt + 1}: sphere state");
+                    Assert.IsTrue(s.Body.isKinematic && !s.IsBitten && s.IsDangerous, $"Retry #{attempt + 1}: sphere state");
                     Assert.AreEqual(Vector3.zero, s.Body.linearVelocity, $"Retry #{attempt + 1}: sphere velocity");
                     foreach (var f in brackets[i].GetComponentsInChildren<Fragment>(true))
                         Assert.IsTrue(f.Collider.enabled && f.gameObject.activeSelf, $"Retry #{attempt + 1}: {f.name} support restored");

@@ -23,14 +23,14 @@ namespace Radial
         [Tooltip("Capture zone radius. The visible rim of the hole is scaled to match it.")]
         [Range(0.5f, 2f)] public float captureRadius = 1.05f;
         [Tooltip("Max distance between swept samples, as a fraction of the capture radius.")]
-        [Range(0.05f, 0.5f)] public float sweepStep = 0.2f;
+        [Range(0.05f, 0.5f)] public float sweepStep = 0.2f; // kept for old assets: the swept test is exact now
 
         [Header("Swallow animation")]
-        [Tooltip("How fast a captured fragment is pulled to the centre (1/s, exponential).")]
-        [Min(0f)] public float pullSpeed = 14f;
-        [Tooltip("Swirl around the centre and own spin, degrees per second.")]
-        public float swirlSpeed = 600f;
-        [Tooltip("Total time from capture to disappearing in the centre, seconds.")]
-        [Range(0.05f, 1f)] public float swallowDuration = 0.28f;
+        [Tooltip("Pull toward the centre (1/s, exponential). Stronger than the swirl: a short arc inward.")]
+        [Min(0f)] public float pullSpeed = 22f;
+        [Tooltip("Tangential swirl around the centre and own spin, degrees per second. Weaker than the pull.")]
+        public float swirlSpeed = 320f;
+        [Tooltip("Time from capture to disappearing in the centre, seconds (start tuning at 0.12-0.20).")]
+        [Range(0.05f, 1f)] public float swallowDuration = 0.16f;
     }
 }

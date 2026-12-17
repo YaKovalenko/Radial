@@ -87,6 +87,7 @@ namespace Radial
 
             // Capture BEFORE resolving contacts. Physics reported the balloon's contacts earlier this frame; a fragment
             // the hole swallows in this same frame is already safe, so it must not cost the attempt.
+            _level.NotifyBalloonHeight(_balloon.transform.position.y); // blocks entering the working zone
             _attempt.CapturedFragments += _absorption.Capture();
             ResolveContacts();
             _absorption.StorePositions();

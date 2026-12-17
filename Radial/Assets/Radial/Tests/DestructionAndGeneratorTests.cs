@@ -12,118 +12,81 @@ namespace Radial.Tests
         // ---------------- whole model → fragments ----------------
 
         [UnityTest]
-        public IEnumerator WholeModel_UntilFirstCapture_ThenSeparatePieces_RetryRestoresIt()
+        public IEnumerator WholeModel_UntilFirstCapture_ThenSurvivingCellsInPlace_RetryRestoresIt()
         {
             yield return LoadScene(levelIndex: 0);
-            Assert.Greater(Level.IntactViews.Count, 3, "obstacles have whole-model views");
+            Assert.Greater(Level.IntactViews.Count, 30, "every piece has its whole view");
             int covered = 0;
             foreach (var v in Level.IntactViews)
             {
-                Assert.IsTrue(v.IsIntact && v.GetComponent<MeshRenderer>().enabled, $"{v.name}: whole model shown at start");
+                Assert.IsTrue(v.IsIntact && v.WholeRenderer.enabled, $"{v.name}: whole look shown at start");
                 foreach (var f in v.Fragments)
                 {
-                    Assert.IsFalse(f.GetComponentInChildren<SpriteRenderer>(true).enabled, $"{f.name}: piece hidden while whole");
-                    Assert.IsTrue(f.Collider.enabled, $"{f.name}: collider always the fragment's own");
+                    Assert.IsFalse(f.View.enabled, $"{f.name}: cell hidden while whole");
+                    Assert.IsTrue(f.Collider.enabled, $"{f.name}: contact is checked against the real cells from the start");
                     covered++;
                 }
             }
-
-            // shared assets: every instance of an obstacle draws the same baked mesh, equal pieces share one sprite
-            var meshes = new Dictionary<string, Mesh>();
-            foreach (var v in Level.IntactViews)
-            {
-                var mesh = v.GetComponent<MeshFilter>().sharedMesh;
-                string key = v.transform.parent.name.Replace("(Clone)", "") + "/" + mesh.name;
-                if (meshes.TryGetValue(mesh.name, out var other)) Assert.AreSame(other, mesh, $"{key}: one mesh for all instances");
-                meshes[mesh.name] = mesh;
-            }
+            // shared assets: equal cells share one sprite and material, prepared in the editor
             var tiles = new List<Fragment>();
-            foreach (var f in Level.Fragments) if (f.name.StartsWith("Tile_")) tiles.Add(f);
-            var sprite = tiles[0].GetComponentInChildren<SpriteRenderer>(true).sprite;
-            foreach (var t in tiles) Assert.AreSame(sprite, t.GetComponentInChildren<SpriteRenderer>(true).sprite, "equal tiles share the sprite");
-            Debug.Log($"[Radial] whole-model views: {Level.IntactViews.Count} renderers cover {covered} fragments ({meshes.Count} distinct baked meshes)");
+            foreach (var f in Level.Fragments) if (f.PieceName.StartsWith("Tile_")) tiles.Add(f);
+            var sprite = ((SpriteRenderer)tiles[0].View).sprite;
+            var mat = tiles[0].View.sharedMaterial;
+            foreach (var t in tiles)
+            {
+                Assert.AreSame(sprite, ((SpriteRenderer)t.View).sprite, "equal cells share the sprite");
+                Assert.AreSame(mat, t.View.sharedMaterial, "and the material");
+            }
+            Debug.Log($"[Radial] {Level.IntactViews.Count} whole views over {covered} prepared cells ({Level.Fragments.Count} fragments in the level)");
 
-            var view = tiles[0].GetComponentInParent<Obstacle>().GetComponentInChildren<IntactView>();
-            var piece = System.Array.Find(view.Fragments, f => f.name == "Tile_0_4");
+            // touch one corner cell of one tile: only that tile switches to its cells, in the same step
+            Piece tile = null;
+            foreach (var p in Level.Pieces) if (p.name == "Tile_0_4") { tile = p; break; }
+            var view = tile.GetComponentInChildren<IntactView>();
+            var corner = tile.Cells[0];
             Loop.StartAttempt();
-            piece.Capture(VortexView.transform, Tuning);
-            Assert.IsFalse(view.IsIntact, "first capture switches to pieces");
-            Assert.IsFalse(view.GetComponent<MeshRenderer>().enabled);
-            foreach (var f in view.Fragments)
-                Assert.IsTrue(f.GetComponentInChildren<SpriteRenderer>(true).enabled, $"{f.name}: drawn as a piece now");
-            Assert.IsFalse(piece.Collider.enabled, "captured piece is harmless at once");
-            Assert.AreEqual(Fragment.CapturedSortingOrder, piece.GetComponentInChildren<SpriteRenderer>().sortingOrder, "drawn over the hole while swallowed");
-            foreach (var v in Level.IntactViews) if (v != view) Assert.IsTrue(v.IsIntact, $"{v.name}: other obstacles stay whole");
+            corner.Capture(VortexView.transform, Tuning);
+            Assert.IsFalse(view.IsIntact, "first capture switches this tile to cells");
+            Assert.IsFalse(view.WholeRenderer.enabled);
+            foreach (var f in tile.Cells)
+                if (f != corner) Assert.IsTrue(f.View.enabled && f.Collider.enabled && !f.IsCaptured, $"{f.name}: surviving cell shown in place");
+            Assert.IsFalse(corner.Collider.enabled, "captured cell is harmless at once");
+            Assert.AreEqual(Fragment.CapturedSortingOrder, corner.View.sortingOrder, "drawn over the hole while swallowed");
+            Assert.Less(corner.transform.position.z, VortexView.transform.position.z - 0.9f, "in front of the hole's disc and rim");
+            foreach (var v in Level.IntactViews) if (v != view) Assert.IsTrue(v.IsIntact, $"{v.name}: other tiles stay whole");
             yield return null;
 
             Loop.Retry();
             foreach (var v in Level.IntactViews)
             {
-                Assert.IsTrue(v.IsIntact && v.GetComponent<MeshRenderer>().enabled, $"{v.name}: whole again after Retry");
-                foreach (var f in v.Fragments) Assert.IsFalse(f.GetComponentInChildren<SpriteRenderer>(true).enabled);
+                Assert.IsTrue(v.IsIntact && v.WholeRenderer.enabled, $"{v.name}: whole again after Retry");
+                foreach (var f in v.Fragments) Assert.IsFalse(f.View.enabled);
             }
         }
 
         [UnityTest]
-        public IEnumerator CapturedPieces_BreakIntoChips_ThatSwirlAway()
+        public IEnumerator RoundPieces_AreCutInsideTheirDisc()
         {
             yield return LoadScene(levelIndex: 0);
-            var debris = Container.Resolve<DebrisSwarm>();
-            Loop.StartAttempt();
-            Balloon.Rising = false;
-
-            // the hole eats the centre of the tile wall: every tile becomes a handful of chips
-            Vortex.MoveTo(new Vector3(0f, 8.5f, 0f));
-            yield return null;
-            yield return null;
-            int tiles = 0;
-            foreach (var f in Level.Fragments) if (f.IsCaptured) { tiles++; Assert.IsFalse(f.View.enabled, $"{f.name}: replaced by its chips"); }
-            Assert.Greater(tiles, 0);
-            int tileChips = debris.ActiveCount;
-            Assert.GreaterOrEqual(tileChips, tiles * 6, "a tile breaks into several chips");
-
-            // spheres and beams break too; a round piece gives chips only inside its circle
             TiltingBracket bracket = null;
             foreach (var o in Level.Obstacles) if (o is TiltingBracket b) { bracket = b; break; }
-            int before = debris.ActiveCount;
-            bracket.Sphere.Capture(VortexView.transform, Tuning);
-            debris.Burst(bracket.Sphere);
-            int sphereChips = debris.ActiveCount - before;
-            Fragment beam = null;
-            foreach (var f in bracket.GetComponentsInChildren<Fragment>()) if (f.name == "Top") beam = f;
-            before = debris.ActiveCount;
-            beam.Capture(VortexView.transform, Tuning);
-            debris.Burst(beam);
-            int beamChips = debris.ActiveCount - before;
-            Debug.Log($"[Radial] chips: {tiles} tiles -> {tileChips}, sphere -> {sphereChips}, beam -> {beamChips}");
-            Assert.That(sphereChips, Is.InRange(9, 15), "sphere: 4x4 grid minus the corners outside the circle");
-            Assert.GreaterOrEqual(beamChips, 3, "beam");
-            Assert.IsFalse(bracket.Sphere.View.enabled);
-
-            // one object, one renderer, no allocation per burst
-            Assert.AreEqual(0, debris.transform.childCount, "no GameObject per chip");
-            Assert.AreEqual(1, debris.GetComponentsInChildren<Renderer>().Length, "all chips are one mesh");
-            Fragment probe = null;
-            foreach (var f in Level.Fragments) if (!f.IsCaptured && f.name.StartsWith("Tile_")) { probe = f; break; }
-            probe.Capture(VortexView.transform, Tuning);
-            long bytes = System.GC.GetAllocatedBytesForCurrentThread();
-            debris.Burst(probe);
-            bytes = System.GC.GetAllocatedBytesForCurrentThread() - bytes;
-            Debug.Log($"[Radial] chip burst allocated {bytes} B; {debris.ActiveCount} chips alive in one mesh of {debris.Capacity}");
-            Assert.AreEqual(0, bytes, "burst allocates nothing");
-
-            // the chips swirl into the hole and are gone after the swallow
-            for (float t = 0f; t < Tuning.swallowDuration * 1.6f + 0.1f; t += Time.deltaTime) yield return null;
-            Assert.AreEqual(0, debris.ActiveCount, "all chips swallowed");
-
-            // Retry: no chips left over, pieces whole again
-            Vortex.MoveTo(new Vector3(3f, 8.5f, 0f));
-            yield return null;
-            yield return null;
-            Assert.Greater(debris.ActiveCount, 0);
-            Loop.Retry();
-            Assert.AreEqual(0, debris.ActiveCount, "Retry clears the chips");
-            Assert.IsTrue(bracket.Sphere.View.enabled, "loose sphere shown again");
+            var sphere = bracket.Sphere;
+            var whole = sphere.GetComponentInChildren<IntactView>().WholeRenderer.bounds;
+            float r = whole.extents.x;
+            int clipped = 0;
+            float area = 0f;
+            foreach (var c in sphere.Cells)
+            {
+                var b = c.Collider.bounds;
+                area += b.size.x * b.size.y;
+                if (c.View is MeshRenderer) clipped++;
+                // the farthest corner of the cell's box may poke out only where the cell was clipped to the rim
+                Assert.Less(Vector2.Distance(b.center, whole.center), r, $"{c.name}: inside the disc");
+            }
+            Debug.Log($"[Radial] sphere: {sphere.Cells.Length} cells, {clipped} clipped to the disc, box area {area:F2} vs disc {Mathf.PI * r * r:F2}");
+            Assert.Greater(sphere.Cells.Length, 20);
+            Assert.Greater(clipped, 8, "edge cells follow the outline");
+            Assert.AreEqual(Mathf.PI * r * r, area, Mathf.PI * r * r * 0.2f, "cells cover the disc");
         }
 
         // ---------------- generated levels ----------------

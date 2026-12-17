@@ -8,7 +8,7 @@ namespace Radial
     /// </summary>
     public class SphereOnSupports : Obstacle
     {
-        [SerializeField] Fragment sphere;
+        [SerializeField] Piece sphere;
         [SerializeField] Fragment[] supports;
         [SerializeField] float rollImpulse = 3f;
         [Tooltip("A released sphere that fell this far below its start can no longer reach the balloon.")]
@@ -17,9 +17,9 @@ namespace Radial
         float _startY;
 
         public bool Released { get; private set; }
-        public Fragment Sphere => sphere;
+        public Piece Sphere => sphere;
 
-        public void Setup(Fragment sphereFragment, Fragment[] supportFragments)
+        public void Setup(Piece sphereFragment, Fragment[] supportFragments)
         {
             sphere = sphereFragment;
             supports = supportFragments;
@@ -32,11 +32,11 @@ namespace Radial
             if (!Running || !sphere) return;
             if (Released)
             {
-                if (!sphere.IsCaptured && sphere.gameObject.activeSelf && sphere.transform.position.y < _startY - despawnDrop)
+                if (sphere.IsDangerous && sphere.transform.position.y < _startY - despawnDrop)
                     sphere.gameObject.SetActive(false);
                 return;
             }
-            if (sphere.IsCaptured) return;
+            if (!sphere.IsDangerous) return;
             for (int i = 0; i < supports.Length; i++)
                 if (supports[i] && supports[i].IsCaptured) { Release(); break; }
         }

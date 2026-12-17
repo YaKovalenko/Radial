@@ -14,5 +14,8 @@ namespace Radial
 
         /// <summary>Restore the obstacle's own state. Fragments are reset by the level.</summary>
         public virtual void ResetState() => Running = false;
+
+        /// <summary>Called every playing frame with the balloon height (for blocks activated by the working zone).</summary>
+        public virtual void OnBalloonHeight(float y) { }
     }
 }

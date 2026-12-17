@@ -3,24 +3,24 @@ using UnityEngine;
 namespace Radial
 {
     /// <summary>
-    /// The whole, uncut look of a group of fragments that move together: one mesh baked in the editor from their
-    /// views (one draw call; the mesh asset is shared by every instance of the obstacle prefab).
-    /// Until the first capture only this mesh is drawn; on the first capture the group switches to the separate
-    /// fragment views. Colliders are always the fragments' own, so the switch never changes what the balloon hits.
+    /// The whole, uncut look of one <see cref="Piece"/>: a single sprite. The cells' renderers stay off until the
+    /// first capture in this piece, but their colliders are live from the start, so contact is always checked against
+    /// the real cells. On the first capture, in the same step, the whole sprite is hidden and the remaining cells are
+    /// shown where they are, so the cut is visible at once. Other pieces stay whole.
     /// </summary>
-    [RequireComponent(typeof(MeshRenderer))]
     public class IntactView : MonoBehaviour
     {
         [SerializeField] Fragment[] fragments;
 
         Renderer _renderer;
-        SpriteRenderer[] _views;
+        Renderer[] _views;
         bool _ready, _broken;
 
         public bool IsIntact => !_broken;
         public Fragment[] Fragments => fragments;
+        public Renderer WholeRenderer { get { Prepare(); return _renderer; } }
 
-        public void Setup(Fragment[] groupFragments) => fragments = groupFragments;
+        public void Setup(Fragment[] pieceCells) => fragments = pieceCells;
 
         void Awake() => Prepare();
 
@@ -28,17 +28,18 @@ namespace Radial
         {
             if (_ready) return;
             _ready = true;
-            _renderer = GetComponent<MeshRenderer>();
-            _views = new SpriteRenderer[fragments.Length];
+            _renderer = GetComponent<Renderer>();
+            _views = new Renderer[fragments.Length];
             for (int i = 0; i < fragments.Length; i++)
             {
-                _views[i] = fragments[i].GetComponentInChildren<SpriteRenderer>(true);
+                fragments[i].Initialize();
+                _views[i] = fragments[i].View;
                 fragments[i].SetIntactView(this);
             }
             Show(true);
         }
 
-        /// <summary>Called by a fragment of the group when it is captured: from now on the pieces are drawn separately.</summary>
+        /// <summary>Called by a cell of this piece when it is captured.</summary>
         public void OnFragmentCaptured()
         {
             if (_broken) return;
