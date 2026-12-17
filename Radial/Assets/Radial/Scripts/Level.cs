@@ -13,6 +13,7 @@ namespace Radial
         readonly LevelRoot _root;
         readonly List<Fragment> _fragments = new List<Fragment>(256);
         readonly List<Obstacle> _obstacles = new List<Obstacle>(32);
+        readonly List<IntactView> _intactViews = new List<IntactView>(32);
 
         public Level(LevelProgress progress, LevelRoot root)
         {
@@ -25,6 +26,7 @@ namespace Radial
         public float FinishY { get; private set; }
         public IReadOnlyList<Fragment> Fragments => _fragments;
         public IReadOnlyList<Obstacle> Obstacles => _obstacles;
+        public IReadOnlyList<IntactView> IntactViews => _intactViews;
 
         public void Build()
         {
@@ -48,14 +50,16 @@ namespace Radial
 
             root.GetComponentsInChildren(true, _fragments);
             root.GetComponentsInChildren(true, _obstacles);
+            root.GetComponentsInChildren(true, _intactViews);
             for (int i = 0; i < _fragments.Count; i++) _fragments[i].Initialize();
         }
 
-        /// <summary>Fragments first, then obstacle behaviour (which reads its fragments' restored poses).</summary>
+        /// <summary>Fragments first, then obstacle behaviour (which reads its fragments' restored poses), then the whole-model views.</summary>
         public void ResetState()
         {
             for (int i = 0; i < _fragments.Count; i++) _fragments[i].ResetState();
             for (int i = 0; i < _obstacles.Count; i++) _obstacles[i].ResetState();
+            for (int i = 0; i < _intactViews.Count; i++) _intactViews[i].ResetState();
         }
 
         public void SetRunning(bool running)

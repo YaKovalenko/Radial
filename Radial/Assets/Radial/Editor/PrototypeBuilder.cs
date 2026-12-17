@@ -24,12 +24,13 @@ namespace Radial.EditorTools
         const string BlockDir = Root + "/Prefabs/Blocks";
         const string RenderDir = Root + "/Rendering";
         const string ConfigDir = Root + "/Config";
+        const string MeshDir = Root + "/Meshes";
         public const string ScenePath = Root + "/Scenes/Radial_Prototype.unity";
 
         [MenuItem("Radial/Build Prototype")]
         public static void Build()
         {
-            foreach (var d in new[] { MatDir, FragDir, ObsDir, BlockDir, RenderDir, ConfigDir, Root + "/Scenes" })
+            foreach (var d in new[] { MatDir, MeshDir, FragDir, ObsDir, BlockDir, RenderDir, ConfigDir, Root + "/Scenes" })
                 Directory.CreateDirectory(d);
             AssetDatabase.Refresh();
 
@@ -135,7 +136,21 @@ namespace Radial.EditorTools
             sequence.levels.Add(LevelAsset("Level_03", (bBlades, 4f), (bTeeth, 3f), (bSpheres, 3f)));
             EditorUtility.SetDirty(sequence);
 
-            BuildScene(sequence, mSky, spriteMat);
+            // ---------- block library and generated levels ----------
+            var library = ConfigAsset<BlockLibrary>(ConfigDir + "/BlockLibrary.asset");
+            library.blocks.Clear();
+            AddToLibrary(library, BlockCategory.Easy, bBridge, bCups, bBrackets);
+            AddToLibrary(library, BlockCategory.Medium, bSpheres, bVault, bSpinners);
+            AddToLibrary(library, BlockCategory.Hard, bBlades, bCorridor, bTeeth);
+            EditorUtility.SetDirty(library);
+            var generator = ConfigAsset<LevelGeneratorConfig>(ConfigDir + "/LevelGeneratorConfig.asset");
+            generator.library = library;
+            generator.templates.Clear();
+            generator.templates.Add(new LevelTemplate { name = "Easy-Medium-Easy", slots = { BlockCategory.Easy, BlockCategory.Medium, BlockCategory.Easy } });
+            generator.templates.Add(new LevelTemplate { name = "Medium-Hard-Easy", slots = { BlockCategory.Medium, BlockCategory.Hard, BlockCategory.Easy } });
+            EditorUtility.SetDirty(generator);
+
+            BuildScene(sequence, generator, mSky, spriteMat);
             AssetDatabase.SaveAssets();
             Debug.Log("[Radial] Prototype built: " + ScenePath);
         }
@@ -229,6 +244,7 @@ namespace Radial.EditorTools
 
         static GameObject Save(GameObject go, string path)
         {
+            if (path.StartsWith(ObsDir)) BakeIntact(go);
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
             return prefab;
@@ -356,7 +372,7 @@ namespace Radial.EditorTools
 
         // ================= scene =================
 
-        static void BuildScene(LevelSequence sequence, Material sky, Material spriteMat)
+        static void BuildScene(LevelSequence sequence, LevelGeneratorConfig generator, Material sky, Material spriteMat)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -474,7 +490,7 @@ namespace Radial.EditorTools
             // composition root of the scene
             var contextGo = new GameObject("SceneContext");
             var installer = contextGo.AddComponent<GameplayInstaller>();
-            installer.Setup(tuning, sequence, cam, follow, balloonComp, vortex, levelRoot);
+            installer.Setup(tuning, sequence, generator, cam, follow, balloonComp, vortex, levelRoot);
             var context = contextGo.AddComponent<Zenject.SceneContext>();
             context.Installers = new Zenject.MonoInstaller[] { installer };
             AssetDatabase.SaveAssets();
@@ -672,6 +688,98 @@ namespace Radial.EditorTools
             ti.SetTextureSettings(settings);
             ti.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        static void AddToLibrary(BlockLibrary library, BlockCategory category, params GameObject[] blocks)
+        {
+            foreach (var b in blocks)
+                library.blocks.Add(new BlockLibrary.Entry { block = b.GetComponent<Block>(), category = category, gapBefore = 4f });
+        }
+
+        /// <summary>
+        /// Whole-model view of an obstacle: for every set of fragments that move together (same parent, no own
+        /// rigidbody) their sprite quads are merged into one mesh asset in the parent's space, drawn by one renderer.
+        /// The mesh is an asset, so all instances of the prefab share it. At runtime <see cref="IntactView"/> shows it
+        /// until the first capture in the group and then switches to the separate fragment views.
+        /// </summary>
+        static void BakeIntact(GameObject root)
+        {
+            var groups = new System.Collections.Generic.Dictionary<Transform, System.Collections.Generic.List<Fragment>>();
+            var order = new System.Collections.Generic.List<Transform>();
+            foreach (var f in root.GetComponentsInChildren<Fragment>(true))
+            {
+                if (f.GetComponent<Rigidbody>()) continue; // free bodies (spheres, balls) move on their own: keep their own view
+                var p = f.transform.parent;
+                if (!groups.TryGetValue(p, out var list)) { groups[p] = list = new System.Collections.Generic.List<Fragment>(); order.Add(p); }
+                list.Add(f);
+            }
+            for (int g = 0; g < order.Count; g++)
+            {
+                var parent = order[g];
+                var frags = groups[parent];
+                Texture tex = null;
+                bool mixed = false;
+                foreach (var f in frags)
+                {
+                    var t = f.GetComponentInChildren<SpriteRenderer>(true).sprite.texture;
+                    if (tex && t != tex) mixed = true;
+                    tex = t;
+                }
+                if (mixed || frags.Count < 2) continue;
+
+                var verts = new System.Collections.Generic.List<Vector3>();
+                var uvs = new System.Collections.Generic.List<Vector2>();
+                var colors = new System.Collections.Generic.List<Color>();
+                var tris = new System.Collections.Generic.List<int>();
+                var toParent = parent.worldToLocalMatrix;
+                int order0 = 5;
+                foreach (var f in frags)
+                {
+                    var sr = f.GetComponentInChildren<SpriteRenderer>(true);
+                    order0 = sr.sortingOrder;
+                    var m = toParent * sr.transform.localToWorldMatrix;
+                    int baseIndex = verts.Count;
+                    var sv = sr.sprite.vertices;
+                    var su = sr.sprite.uv;
+                    for (int i = 0; i < sv.Length; i++)
+                    {
+                        verts.Add(m.MultiplyPoint3x4(sv[i]));
+                        uvs.Add(su[i]);
+                        colors.Add(sr.color);
+                    }
+                    foreach (var t in sr.sprite.triangles) tris.Add(baseIndex + t);
+                }
+
+                string meshPath = $"{MeshDir}/{root.name}_{g}.asset";
+                var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+                if (!mesh) { mesh = new Mesh(); AssetDatabase.CreateAsset(mesh, meshPath); }
+                mesh.Clear();
+                mesh.name = $"{root.name}_{g}";
+                mesh.SetVertices(verts);
+                mesh.SetUVs(0, uvs);
+                mesh.SetColors(colors);
+                mesh.SetTriangles(tris, 0);
+                mesh.RecalculateBounds();
+                EditorUtility.SetDirty(mesh);
+
+                var view = new GameObject("IntactView");
+                view.transform.SetParent(parent, false);
+                view.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = view.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = FlatMaterial(tex);
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                mr.sortingOrder = order0;
+                view.AddComponent<IntactView>().Setup(frags.ToArray());
+            }
+        }
+
+        static Material FlatMaterial(Texture tex)
+        {
+            var m = MatAsset("M_Flat_" + tex.name, s_spriteMat.shader.name);
+            m.mainTexture = tex;
+            m.enableInstancing = true;
+            return m;
         }
 
         /// <summary>Front sprite of unit size under the given transform (follows it, scales with it).</summary>

@@ -52,7 +52,10 @@ namespace Radial.Tests
                 Assert.IsNull(f.GetComponent<MeshRenderer>(), $"{f.name}: no lit 3D mesh");
                 var sr = f.GetComponentInChildren<SpriteRenderer>();
                 Assert.IsNotNull(sr, $"{f.name}: flat sprite view");
+                bool wasEnabled = sr.enabled;
+                sr.enabled = true; // hidden while the whole-model view is shown
                 Bounds s = sr.bounds, c = f.Collider.bounds;
+                sr.enabled = wasEnabled;
                 Assert.AreEqual(c.size.x, s.size.x, 0.03f, $"{f.name}: silhouette width = collider width");
                 Assert.AreEqual(c.size.y, s.size.y, 0.03f, $"{f.name}: silhouette height = collider height");
                 Assert.AreEqual(c.center.x, s.center.x, 0.03f, $"{f.name}: centred on the collider");

@@ -20,6 +20,7 @@ namespace Radial
         Quaternion _localRot;
         bool _initialKinematic;
         bool _initialized;
+        IntactView _intact; // whole-model view of this fragment's group, until the first capture in the group
         SpriteRenderer _view; // flat front view; follows the transform, the collider stays the source of truth
         int _viewOrder;
 
@@ -49,6 +50,8 @@ namespace Radial
             PrevPosition = transform.position;
         }
 
+        public void SetIntactView(IntactView view) => _intact = view;
+
         public void StorePosition() => PrevPosition = transform.position;
 
         public void Capture(Transform hole, GameplayTuning tuning)
@@ -62,6 +65,7 @@ namespace Radial
                 Body.isKinematic = true;
                 Body.interpolation = RigidbodyInterpolation.None;
             }
+            if (_intact) _intact.OnFragmentCaptured(); // switch the group to separate pieces before this one is drawn on top
             if (_view) _view.sortingOrder = CapturedSortingOrder;
             _target = hole;
             _tuning = tuning;
